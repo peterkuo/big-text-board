@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>大字對話板</title>
+  <style>
+    :root {
+      /* iPhone Safari 閱讀器深色模式（黑底灰白字） */
+      --bg: #121212;
+      --fg: #d6d6d8;
+      --muted: rgba(214, 214, 216, 0.34);
+      --toolbar-bg: rgba(30, 30, 32, 0.9);
+      --toolbar-border: rgba(255, 255, 255, 0.12);
+      --btn-bg: rgba(255, 255, 255, 0.09);
+      --btn-hover: rgba(255, 255, 255, 0.17);
+      --btn-fg: #e5e5e7;
+      --accent: #e5e5e7;
+      --accent-fg: #121212;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --drawer-bg: rgba(24, 24, 26, 0.97);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    .app {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 主顯示與輸入區 */
+    .stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 32px 104px;
+      cursor: text;
+      overflow: hidden;
+    }
+
+    #board {
+      width: 100%;
+      max-height: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--fg);
+      font-family: inherit;
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: 0.02em;
+      text-align: center;
+      caret-color: var(--fg);
+      overflow-y: auto;
+      overflow-x: hidden;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      padding: 4px 8px;
+      scrollbar-width: none;
+    }
+
+    #board::-webkit-scrollbar {
+      display: none;
+    }
+
+    #board::placeholder {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* 用於精準量測文字高度的隱藏元素 */
+    #measurer {
+      position: fixed;
+      top: -99999px;
+      left: -99999px;
+      visibility: hidden;
+      pointer-events: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      font-family: inherit;
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: 0.02em;
+      text-align: center;
+      padding: 4px 8px;
+    }
+
+    /* 底部極簡懸浮工具列 */
+    .toolbar-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      padding: 0 14px;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    .toolbar-dock.dimmed {
+      opacity: 0.3;
+    }
+
+    .toolbar-dock:hover,
+    .toolbar-dock:focus-within {
+      opacity: 1;
+    }
+
+    .toolbar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--toolbar-bg);
+      border: 1px solid var(--toolbar-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 28px rgba(31, 26, 20, 0.12);
+      max-width: 100%;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background-color 0.15s ease, transform 0.1s ease, color 0.15s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .btn.danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn.danger:hover {
+      background: var(--danger-hover);
+    }
+
+    .btn.mic {
+      background: #2563eb;
+      color: #ffffff;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      padding: 0 20px;
+    }
+
+    .btn.mic:hover {
+      background: #1d4ed8;
+    }
+
+    .btn.mic.listening {
+      background: #ef4444;
+      color: #ffffff;
+      transform: scale(1.04);
+      animation: mic-pulse 1.2s ease-out infinite;
+    }
+
+    .btn.mic.finishing {
+      background: #d97706;
+      color: #ffffff;
+    }
+
+    .btn.mic svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    @keyframes mic-pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+      }
+      70% {
+        box-shadow: 0 0 0 14px rgba(239, 68, 68, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+      }
+    }
+
+    /* 歷史紀錄抽屜 */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 26, 20, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 30;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(380px, 90vw);
+      background: var(--drawer-bg);
+      border-left: 1px solid var(--toolbar-border);
+      color: var(--btn-fg);
+      transform: translateX(100%);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .drawer-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+
+    .history-item {
+      width: 100%;
+      text-align: left;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      border: 1px solid var(--toolbar-border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+      word-break: break-word;
+    }
+
+    .history-item:hover {
+      background: var(--btn-hover);
+    }
+
+    .history-empty {
+      opacity: 0.55;
+      font-size: 15px;
+      text-align: center;
+      margin-top: 40px;
+      line-height: 1.6;
+    }
+
+    /* 提示吐司 */
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--toolbar-bg);
+      color: var(--btn-fg);
+      border: 1px solid var(--toolbar-border);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 40;
+      backdrop-filter: blur(10px);
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .stage {
+        padding: 18px 16px 96px;
+      }
+      .toolbar {
+        gap: 6px;
+        padding: 8px 10px;
+      }
+      .btn {
+        height: 42px;
+        padding: 0 13px;
+        font-size: 15px;
+      }
+      .btn.mic {
+        padding: 0 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <main class="stage" id="stage" aria-label="大字對話輸入區">
+      <textarea
+        id="board"
+        rows="1"
+        placeholder="直接開始打字，或按住「按住說話」…"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        aria-label="輸入要給對方看的超大文字"
+      ></textarea>
+    </main>
+
+    <div class="toolbar-dock" id="toolbarDock">
+      <div class="toolbar" role="toolbar" aria-label="控制工具列">
+        <button class="btn mic" id="btnMic" type="button" title="按住開始語音辨識，放開即結束">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+            <path d="M5 10a7 7 0 0 0 14 0"></path>
+            <line x1="12" y1="19" x2="12" y2="22"></line>
+            <line x1="8" y1="22" x2="16" y2="22"></line>
+          </svg>
+          <span id="micLabel">按住說話</span>
+        </button>
+
+        <button class="btn danger" id="btnClear" type="button" title="清除畫面 (Esc)">
+          清除
+        </button>
+
+        <button class="btn" id="btnUndo" type="button" title="復原上一句" style="display:none;">
+          復原
+        </button>
+
+        <button class="btn" id="btnHistory" type="button" title="最近說過的句子">
+          紀錄
+        </button>
+
+        <button class="btn" id="btnFullscreen" type="button" title="切換全螢幕">
+          全螢幕
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隱藏量測器 -->
+  <div id="measurer" aria-hidden="true"></div>
+
+  <!-- 歷史紀錄側邊欄 -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer" aria-label="最近對話紀錄">
+    <div class="drawer-header">
+      <h2 class="drawer-title">最近對話紀錄</h2>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" id="btnClearHistory" type="button">清空</button>
+        <button class="btn" id="btnCloseDrawer" type="button">關閉</button>
+      </div>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEYS = {
+        history: 'bigTextBoard.history',
+        text: 'bigTextBoard.currentText',
+      };
+
+      const app = document.getElementById('app');
+      const stage = document.getElementById('stage');
+      const board = document.getElementById('board');
+      const measurer = document.getElementById('measurer');
+      const toolbarDock = document.getElementById('toolbarDock');
+
+      const btnMic = document.getElementById('btnMic');
+      const micLabel = document.getElementById('micLabel');
+      const btnClear = document.getElementById('btnClear');
+      const btnUndo = document.getElementById('btnUndo');
+      const btnHistory = document.getElementById('btnHistory');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+
+      const drawerBackdrop = document.getElementById('drawerBackdrop');
+      const drawer = document.getElementById('drawer');
+      const historyList = document.getElementById('historyList');
+      const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+      const btnClearHistory = document.getElementById('btnClearHistory');
+      const toast = document.getElementById('toast');
+
+      let lastClearedText = '';
+      let isComposing = false;
+      let dimTimer = null;
+      let toastTimer = null;
+      let history = loadHistory();
+
+      // 按住說話（Push-to-Talk）語音辨識狀態
+      const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let activeRecognition = null;
+      let activeSpeechSession = 0;
+      let activePointerId = null;
+      let isHoldingMic = false;
+      let isRecognizing = false;
+      let speechBaseText = '';
+      let speechPrefix = '';
+      let speechStopFallbackTimer = null;
+
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.history);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed.slice(0, 30) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(history));
+        } catch {}
+      }
+
+      function pushHistory(text) {
+        const cleaned = text.trim();
+        if (!cleaned) return;
+        history = [cleaned, ...history.filter((item) => item !== cleaned)].slice(0, 30);
+        saveHistory();
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('show');
+        }, 2000);
+      }
+
+      function scheduleToolbarDim() {
+        toolbarDock.classList.remove('dimmed');
+        clearTimeout(dimTimer);
+        if (
+          board.value.trim().length > 0 &&
+          !drawer.classList.contains('open') &&
+          !isHoldingMic &&
+          !isRecognizing
+        ) {
+          dimTimer = setTimeout(() => {
+            toolbarDock.classList.add('dimmed');
+          }, 2600);
+        }
+      }
+
+      /* 永遠自動計算能塞進可視區域的最大字體大小 */
+      function fitText() {
+        const style = getComputedStyle(stage);
+        const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+        const rect = stage.getBoundingClientRect();
+        const availW = Math.max(120, rect.width - padX - 12);
+        const availH = Math.max(80, rect.height - padY - 12);
+        const text = board.value || board.placeholder;
+
+        const measureText = text.endsWith('\n') ? text + ' ' : text;
+        measurer.style.width = availW + 'px';
+        measurer.textContent = measureText;
+
+        const minSize = 24;
+        const maxSize = Math.min(Math.floor(availH * 0.72), 260);
+        let low = minSize;
+        let high = Math.max(minSize, maxSize);
+        let best = minSize;
+
+        while (low <= high) {
+          const mid = Math.floor((low + high) / 2);
+          measurer.style.fontSize = mid + 'px';
+          if (measurer.scrollHeight <= availH && measurer.scrollWidth <= availW + 2) {
+            best = mid;
+            low = mid + 1;
+          } else {
+            high = mid - 1;
+          }
+        }
+
+        board.style.fontSize = best + 'px';
+        measurer.style.fontSize = best + 'px';
+
+        const targetHeight = Math.min(availH, Math.max(measurer.scrollHeight + 8, best * 1.32));
+        board.style.height = targetHeight + 'px';
+      }
+
+      function clearBoard() {
+        const current = board.value;
+        if (!current.trim()) {
+          board.value = '';
+          board.focus();
+          fitText();
+          return;
+        }
+        lastClearedText = current;
+        pushHistory(current);
+        board.value = '';
+        try {
+          localStorage.removeItem(STORAGE_KEYS.text);
+        } catch {}
+        btnUndo.style.display = 'inline-flex';
+        fitText();
+        board.focus();
+        scheduleToolbarDim();
+      }
+
+      function undoClear() {
+        if (!lastClearedText) return;
+        board.value = lastClearedText;
+        lastClearedText = '';
+        btnUndo.style.display = 'none';
+        try {
+          localStorage.setItem(STORAGE_KEYS.text, board.value);
+        } catch {}
+        fitText();
+        board.focus();
+        scheduleToolbarDim();
+      }
+
+      function renderHistory() {
+        historyList.innerHTML = '';
+        if (history.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'history-empty';
+          empty.textContent = '目前還沒有紀錄。\n按「清除」時會自動記住剛才說過的句子，方便隨時再次顯示。';
+          historyList.appendChild(empty);
+          return;
+        }
+        history.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'history-item';
+          btn.textContent = item;
+          btn.addEventListener('click', () => {
+            if (board.value.trim() && board.value.trim() !== item) {
+              pushHistory(board.value);
+            }
+            board.value = item;
+            try {
+              localStorage.setItem(STORAGE_KEYS.text, item);
+            } catch {}
+            closeDrawer();
+            fitText();
+            board.focus();
+            scheduleToolbarDim();
+          });
+          historyList.appendChild(btn);
+        });
+      }
+
+      function openDrawer() {
+        renderHistory();
+        drawer.classList.add('open');
+        drawerBackdrop.classList.add('open');
+        toolbarDock.classList.remove('dimmed');
+      }
+
+      function closeDrawer() {
+        drawer.classList.remove('open');
+        drawerBackdrop.classList.remove('open');
+        scheduleToolbarDim();
+      }
+
+      async function toggleFullscreen() {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch {
+          showToast('此瀏覽器不支援自動全螢幕');
+        }
+      }
+
+      function syncFullscreenBtn() {
+        const isFs = Boolean(document.fullscreenElement);
+        btnFullscreen.classList.toggle('active', isFs);
+        btnFullscreen.textContent = isFs ? '退出全螢幕' : '全螢幕';
+      }
+
+      function syncViewportHeight() {
+        if (window.visualViewport) {
+          app.style.height = window.visualViewport.height + 'px';
+          app.style.top = window.visualViewport.offsetTop + 'px';
+        }
+        fitText();
+      }
+
+      /* 按住說話（Push-to-Talk）語音辨識 */
+      function setMicUI(state) {
+        btnMic.classList.remove('listening', 'finishing');
+        if (state === 'listening') {
+          btnMic.classList.add('listening');
+          micLabel.textContent = '聆聽中…';
+        } else if (state === 'finishing') {
+          btnMic.classList.add('finishing');
+          micLabel.textContent = '處理中…';
+        } else {
+          micLabel.textContent = '按住說話';
+        }
+      }
+
+      function cleanupSpeechSession(sessionId) {
+        if (sessionId !== activeSpeechSession) return;
+        clearTimeout(speechStopFallbackTimer);
+        isRecognizing = false;
+        activeRecognition = null;
+        if (!isHoldingMic) {
+          setMicUI('idle');
+          scheduleToolbarDim();
+        }
+      }
+
+      function startPushToTalk(e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+
+        if (!SpeechRecognitionAPI) {
+          showToast('此瀏覽器不支援語音辨識，建議使用 Chrome、Edge 或 Safari');
+          return;
+        }
+
+        if (isHoldingMic) return;
+        isHoldingMic = true;
+        activePointerId = e.pointerId;
+        try {
+          btnMic.setPointerCapture(e.pointerId);
+        } catch {}
+
+        if (activeRecognition) {
+          try {
+            activeRecognition.abort();
+          } catch {}
+          activeRecognition = null;
+        }
+        clearTimeout(speechStopFallbackTimer);
+
+        const sessionId = ++activeSpeechSession;
+        speechBaseText = board.value;
+        speechPrefix =
+          speechBaseText.trim().length > 0 && !speechBaseText.endsWith('\n') ? '\n' : '';
+
+        const rec = new SpeechRecognitionAPI();
+        rec.lang = 'zh-TW';
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+
+        rec.onstart = () => {
+          if (sessionId !== activeSpeechSession) return;
+          isRecognizing = true;
+          if (!isHoldingMic) {
+            try {
+              rec.stop();
+            } catch {}
+          }
+        };
+
+        rec.onresult = (event) => {
+          if (sessionId !== activeSpeechSession) return;
+          let finalPart = '';
+          let interimPart = '';
+          for (let i = 0; i < event.results.length; i++) {
+            const res = event.results[i];
+            const transcript = res[0] ? res[0].transcript : '';
+            if (res.isFinal) {
+              finalPart += transcript;
+            } else {
+              interimPart += transcript;
+            }
+          }
+          const spoken = (finalPart + interimPart).trim();
+          const combined = spoken ? speechBaseText + speechPrefix + spoken : speechBaseText;
+          board.value = combined;
+          if (combined.trim().length > 0 && lastClearedText) {
+            btnUndo.style.display = 'none';
+          }
+          try {
+            localStorage.setItem(STORAGE_KEYS.text, board.value);
+          } catch {}
+          fitText();
+        };
+
+        rec.onerror = (event) => {
+          if (sessionId !== activeSpeechSession) return;
+          const err = event.error;
+          if (err === 'not-allowed' || err === 'service-not-allowed') {
+            showToast('請允許瀏覽器使用麥克風權限');
+          } else if (err === 'audio-capture') {
+            showToast('找不到可用的麥克風裝置');
+          } else if (err === 'network') {
+            showToast('語音辨識需要網路連線（瀏覽器語音服務限制）');
+          } else if (err !== 'no-speech' && err !== 'aborted') {
+            showToast('語音辨識發生錯誤：' + err);
+          }
+          isHoldingMic = false;
+          cleanupSpeechSession(sessionId);
+        };
+
+        rec.onend = () => {
+          cleanupSpeechSession(sessionId);
+        };
+
+        activeRecognition = rec;
+        setMicUI('listening');
+        toolbarDock.classList.remove('dimmed');
+        clearTimeout(dimTimer);
+
+        if (navigator.vibrate) {
+          try {
+            navigator.vibrate(18);
+          } catch {}
+        }
+
+        try {
+          rec.start();
+        } catch {
+          isHoldingMic = false;
+          cleanupSpeechSession(sessionId);
+          showToast('無法啟動麥克風，請再試一次');
+        }
+      }
+
+      function stopPushToTalk(e) {
+        if (!isHoldingMic) return;
+        if (e && e.pointerId !== undefined && activePointerId !== null && e.pointerId !== activePointerId) {
+          return;
+        }
+        isHoldingMic = false;
+        if (activePointerId !== null) {
+          try {
+            if (btnMic.hasPointerCapture(activePointerId)) {
+              btnMic.releasePointerCapture(activePointerId);
+            }
+          } catch {}
+          activePointerId = null;
+        }
+
+        const rec = activeRecognition;
+        const sessionId = activeSpeechSession;
+        if (rec) {
+          setMicUI('finishing');
+          try {
+            rec.stop();
+          } catch {
+            cleanupSpeechSession(sessionId);
+            return;
+          }
+          clearTimeout(speechStopFallbackTimer);
+          speechStopFallbackTimer = setTimeout(() => {
+            try {
+              rec.abort();
+            } catch {}
+            cleanupSpeechSession(sessionId);
+          }, 1200);
+        } else {
+          setMicUI('idle');
+          scheduleToolbarDim();
+        }
+      }
+
+      // 事件綁定
+      stage.addEventListener('click', (e) => {
+        if (e.target !== board) {
+          board.focus();
+        }
+      });
+
+      board.addEventListener('compositionstart', () => {
+        isComposing = true;
+      });
+
+      board.addEventListener('compositionend', () => {
+        isComposing = false;
+        fitText();
+      });
+
+      board.addEventListener('input', () => {
+        if (board.value.trim().length > 0 && lastClearedText) {
+          btnUndo.style.display = 'none';
+        }
+        try {
+          localStorage.setItem(STORAGE_KEYS.text, board.value);
+        } catch {}
+        fitText();
+        scheduleToolbarDim();
+      });
+
+      btnMic.addEventListener('pointerdown', startPushToTalk);
+      btnMic.addEventListener('pointerup', stopPushToTalk);
+      btnMic.addEventListener('pointercancel', stopPushToTalk);
+      btnMic.addEventListener('lostpointercapture', stopPushToTalk);
+      btnMic.addEventListener('contextmenu', (e) => e.preventDefault());
+      window.addEventListener('blur', () => stopPushToTalk());
+
+      btnClear.addEventListener('click', clearBoard);
+      btnUndo.addEventListener('click', undoClear);
+      btnHistory.addEventListener('click', openDrawer);
+      btnCloseDrawer.addEventListener('click', closeDrawer);
+      drawerBackdrop.addEventListener('click', closeDrawer);
+
+      btnClearHistory.addEventListener('click', () => {
+        history = [];
+        saveHistory();
+        renderHistory();
+        showToast('已清空紀錄');
+      });
+
+      btnFullscreen.addEventListener('click', toggleFullscreen);
+      document.addEventListener('fullscreenchange', () => {
+        syncFullscreenBtn();
+        setTimeout(fitText, 60);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (drawer.classList.contains('open')) {
+            closeDrawer();
+          } else if (!isComposing) {
+            clearBoard();
+          }
+        }
+      });
+
+      ['mousemove', 'touchstart'].forEach((evt) => {
+        window.addEventListener(evt, scheduleToolbarDim, { passive: true });
+      });
+
+      window.addEventListener('resize', syncViewportHeight);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportHeight);
+        window.visualViewport.addEventListener('scroll', syncViewportHeight);
+      }
+
+      // 初始化
+      try {
+        const savedText = localStorage.getItem(STORAGE_KEYS.text);
+        if (savedText) board.value = savedText;
+      } catch {}
+
+      syncViewportHeight();
+      syncFullscreenBtn();
+      board.focus();
+      scheduleToolbarDim();
+    })();
+  </script>
+</body>
+</html>
