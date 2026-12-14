@@ -198,55 +198,6 @@
       background: var(--danger-hover);
     }
 
-    .btn.mic {
-      background: #2563eb;
-      color: #ffffff;
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-      padding: 0 20px;
-    }
-
-    .btn.mic:hover {
-      background: #1d4ed8;
-    }
-
-    .btn.mic.starting {
-      background: #d97706;
-      color: #ffffff;
-    }
-
-    .btn.mic.listening {
-      background: #ef4444;
-      color: #ffffff;
-      transform: scale(1.04);
-      animation: mic-pulse 1.2s ease-out infinite;
-    }
-
-    .btn.mic.finishing {
-      background: #d97706;
-      color: #ffffff;
-    }
-
-    .btn.mic svg {
-      width: 18px;
-      height: 18px;
-      flex-shrink: 0;
-    }
-
-    @keyframes mic-pulse {
-      0% {
-        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
-      }
-      70% {
-        box-shadow: 0 0 0 14px rgba(239, 68, 68, 0);
-      }
-      100% {
-        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
-      }
-    }
-
     /* 歷史紀錄抽屜 */
     .drawer-backdrop {
       position: fixed;
@@ -377,9 +328,6 @@
         padding: 0 13px;
         font-size: 15px;
       }
-      .btn.mic {
-        padding: 0 16px;
-      }
     }
   </style>
 </head>
@@ -390,7 +338,7 @@
       <textarea
         id="board"
         rows="1"
-        placeholder="直接開始打字，或點一下「語音輸入」… (v4)"
+        placeholder="直接開始打字… (v5)"
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
@@ -400,16 +348,6 @@
 
     <div class="toolbar-dock" id="toolbarDock">
       <div class="toolbar" role="toolbar" aria-label="控制工具列">
-        <button class="btn mic" id="btnMic" type="button" title="點一下開始語音輸入">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="9" y="2" width="6" height="12" rx="3"></rect>
-            <path d="M5 10a7 7 0 0 0 14 0"></path>
-            <line x1="12" y1="19" x2="12" y2="22"></line>
-            <line x1="8" y1="22" x2="16" y2="22"></line>
-          </svg>
-          <span id="micLabel">語音輸入</span>
-        </button>
-
         <button class="btn active" id="btnDone" type="button" title="收起鍵盤並放大顯示" style="display:none;">
           完成
         </button>
@@ -465,8 +403,6 @@
       const measurer = document.getElementById('measurer');
       const toolbarDock = document.getElementById('toolbarDock');
 
-      const btnMic = document.getElementById('btnMic');
-      const micLabel = document.getElementById('micLabel');
       const btnDone = document.getElementById('btnDone');
       const btnClear = document.getElementById('btnClear');
       const btnUndo = document.getElementById('btnUndo');
@@ -486,21 +422,9 @@
       let toastTimer = null;
       let history = loadHistory();
 
-      // 語音輸入狀態（桌面 / Android 用 Web Speech API；iOS 改用鍵盤原生聽寫避免 WebKit 音訊鎖死 bug）
-      const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
       const isIOS =
         /iPad|iPhone|iPod/.test(navigator.userAgent) ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      // idle | starting | listening | finishing
-      let speechState = 'idle';
-      let activeRecognition = null;
-      let activeSpeechSession = 0;
-      let speechBaseText = '';
-      let speechPrefix = '';
-      let sessionGotResult = false;
-      let sessionHadError = false;
-      let speechStartWatchdog = null;
-      let speechStopFallbackTimer = null;
 
       function loadHistory() {
         try {
@@ -539,8 +463,7 @@
         clearTimeout(dimTimer);
         if (
           board.value.trim().length > 0 &&
-          !drawer.classList.contains('open') &&
-          speechState === 'idle'
+          !drawer.classList.contains('open')
         ) {
           dimTimer = setTimeout(() => {
             toolbarDock.classList.add('dimmed');
@@ -597,8 +520,6 @@
         lastClearedText = current;
         pushHistory(current);
         board.value = '';
-        speechBaseText = '';
-        speechPrefix = '';
         try {
           localStorage.removeItem(STORAGE_KEYS.text);
           sessionStorage.setItem(STORAGE_KEYS.lastCleared, lastClearedText);
@@ -726,272 +647,6 @@
         fitText();
       }
 
-      /* 點一下開始、再點一下結束（Tap-to-Talk）語音辨識 */
-      function setMicUI(state) {
-        speechState = state;
-        btnMic.classList.remove('starting', 'listening', 'finishing');
-        if (state === 'starting') {
-          btnMic.classList.add('starting');
-          micLabel.textContent = '啟動中…';
-        } else if (state === 'listening') {
-          btnMic.classList.add('listening');
-          micLabel.textContent = '停止說話';
-        } else if (state === 'finishing') {
-          btnMic.classList.add('finishing');
-          micLabel.textContent = '處理中…';
-        } else {
-          micLabel.textContent = '語音輸入';
-        }
-      }
-
-      function detachRecognition(rec) {
-        if (!rec) return;
-        rec.onstart = null;
-        rec.onaudiostart = null;
-        rec.onspeechstart = null;
-        rec.onresult = null;
-        rec.onerror = null;
-        rec.onend = null;
-      }
-
-      function archiveAndClearBoardForNextSpeech() {
-        const current = board.value;
-        if (current.trim()) {
-          lastClearedText = current;
-          pushHistory(current);
-          btnUndo.style.display = 'inline-flex';
-          try {
-            sessionStorage.setItem(STORAGE_KEYS.lastCleared, lastClearedText);
-          } catch {}
-        }
-        board.value = '';
-        speechBaseText = '';
-        speechPrefix = '';
-        try {
-          localStorage.removeItem(STORAGE_KEYS.text);
-        } catch {}
-        fitText();
-      }
-
-      function cleanupSpeechSession(sessionId, options = {}) {
-        if (sessionId !== activeSpeechSession) return;
-        clearTimeout(speechStartWatchdog);
-        clearTimeout(speechStopFallbackTimer);
-        detachRecognition(activeRecognition);
-        activeRecognition = null;
-        const shouldHintEmpty = !options.silent && !sessionGotResult && !sessionHadError;
-        setMicUI('idle');
-        scheduleToolbarDim();
-        if (shouldHintEmpty) {
-          showToast('沒有辨識到文字，請再點一次「語音輸入」');
-        }
-      }
-
-      function launchSpeechSession(sessionId, retryCount = 0) {
-        if (sessionId !== activeSpeechSession) return;
-        clearTimeout(speechStartWatchdog);
-        clearTimeout(speechStopFallbackTimer);
-
-        if (activeRecognition) {
-          detachRecognition(activeRecognition);
-          try {
-            activeRecognition.abort();
-          } catch {}
-          activeRecognition = null;
-        }
-
-        sessionGotResult = false;
-        sessionHadError = false;
-        if (retryCount === 0) {
-          speechBaseText = board.value;
-          speechPrefix =
-            speechBaseText.trim().length > 0 && !speechBaseText.endsWith('\n') ? '\n' : '';
-        }
-
-        const rec = new SpeechRecognitionAPI();
-        rec.lang = 'zh-TW';
-        rec.continuous = true;
-        rec.interimResults = true;
-        rec.maxAlternatives = 1;
-
-        const markStarted = () => {
-          if (sessionId !== activeSpeechSession) return;
-          clearTimeout(speechStartWatchdog);
-          if (speechState === 'starting') {
-            setMicUI('listening');
-          }
-        };
-
-        rec.onstart = markStarted;
-        rec.onaudiostart = markStarted;
-        rec.onspeechstart = markStarted;
-
-        rec.onresult = (event) => {
-          if (sessionId !== activeSpeechSession) return;
-          markStarted();
-          let finalPart = '';
-          let interimPart = '';
-          for (let i = 0; i < event.results.length; i++) {
-            const res = event.results[i];
-            const transcript = res[0] ? res[0].transcript : '';
-            if (res.isFinal) {
-              finalPart += transcript;
-            } else {
-              interimPart += transcript;
-            }
-          }
-          const spoken = (finalPart + interimPart).trim();
-          if (spoken) {
-            sessionGotResult = true;
-          }
-          const combined = spoken ? speechBaseText + speechPrefix + spoken : speechBaseText;
-          board.value = combined;
-          if (combined.trim().length > 0 && lastClearedText) {
-            btnUndo.style.display = 'none';
-            try {
-              sessionStorage.removeItem(STORAGE_KEYS.lastCleared);
-            } catch {}
-          }
-          try {
-            localStorage.setItem(STORAGE_KEYS.text, board.value);
-          } catch {}
-          fitText();
-        };
-
-        rec.onerror = (event) => {
-          if (sessionId !== activeSpeechSession) return;
-          clearTimeout(speechStartWatchdog);
-          const err = event.error;
-          sessionHadError = true;
-          if (err === 'not-allowed' || err === 'service-not-allowed') {
-            showToast('請允許瀏覽器使用麥克風與語音辨識權限', 3200);
-          } else if (err === 'audio-capture') {
-            showToast('找不到可用的麥克風裝置');
-          } else if (err === 'network') {
-            showToast('語音辨識需要網路連線（瀏覽器語音服務限制）');
-          } else if (err === 'no-speech') {
-            showToast('沒有聽到聲音，請靠近麥克風再試一次');
-          } else if (err !== 'aborted') {
-            showToast('語音辨識發生錯誤：' + err);
-          }
-          cleanupSpeechSession(sessionId, { silent: true });
-        };
-
-        rec.onend = () => {
-          cleanupSpeechSession(sessionId);
-        };
-
-        activeRecognition = rec;
-        setMicUI('starting');
-        toolbarDock.classList.remove('dimmed');
-        clearTimeout(dimTimer);
-
-        if (retryCount === 0 && navigator.vibrate) {
-          try {
-            navigator.vibrate(18);
-          } catch {}
-        }
-
-        speechStartWatchdog = setTimeout(() => {
-          if (sessionId !== activeSpeechSession || speechState !== 'starting') return;
-          detachRecognition(rec);
-          try {
-            rec.abort();
-          } catch {}
-          activeRecognition = null;
-          if (retryCount < 1) {
-            setTimeout(() => {
-              if (sessionId !== activeSpeechSession) return;
-              launchSpeechSession(sessionId, retryCount + 1);
-            }, 350);
-          } else {
-            sessionHadError = true;
-            cleanupSpeechSession(sessionId, { silent: true });
-            showToast('語音引擎無回應，請再試一次', 3500);
-          }
-        }, 2500);
-
-        try {
-          rec.start();
-        } catch {
-          clearTimeout(speechStartWatchdog);
-          sessionHadError = true;
-          cleanupSpeechSession(sessionId, { silent: true });
-          showToast('無法啟動麥克風，請再試一次');
-        }
-      }
-
-      function stopSpeech() {
-        clearTimeout(speechStartWatchdog);
-        const rec = activeRecognition;
-        const sessionId = activeSpeechSession;
-        if (!rec) {
-          activeSpeechSession++;
-          setMicUI('idle');
-          scheduleToolbarDim();
-          return;
-        }
-        if (speechState === 'starting') {
-          detachRecognition(rec);
-          try {
-            rec.abort();
-          } catch {}
-          cleanupSpeechSession(sessionId, { silent: true });
-          return;
-        }
-        setMicUI('finishing');
-        try {
-          rec.stop();
-        } catch {
-          cleanupSpeechSession(sessionId, { silent: true });
-          return;
-        }
-        clearTimeout(speechStopFallbackTimer);
-        speechStopFallbackTimer = setTimeout(() => {
-          if (sessionId !== activeSpeechSession) return;
-          detachRecognition(rec);
-          try {
-            rec.abort();
-          } catch {}
-          cleanupSpeechSession(sessionId, { silent: true });
-        }, 3500);
-      }
-
-      function toggleSpeech() {
-        // iOS 改用鍵盤右下角原生麥克風（聽寫）：自動存檔清畫面並叫出鍵盤，100% 穩定不卡死
-        if (isIOS) {
-          archiveAndClearBoardForNextSpeech();
-          board.focus();
-          showToast('請點鍵盤右下角 🎙️ 麥克風說話，說完點「完成」放大顯示', 3600);
-          return;
-        }
-
-        if (!SpeechRecognitionAPI) {
-          showToast('此瀏覽器不支援語音辨識，建議使用 Chrome、Edge 或 Safari');
-          return;
-        }
-
-        if (speechState === 'finishing') {
-          showToast('上一句處理中，請稍候…', 1200);
-          return;
-        }
-
-        if (speechState === 'starting' || speechState === 'listening') {
-          stopSpeech();
-          return;
-        }
-
-        if (document.activeElement === board) {
-          board.blur();
-        }
-
-        // 點一下「語音輸入」時自動將上一句存進紀錄並清空畫面
-        archiveAndClearBoardForNextSpeech();
-
-        const sessionId = ++activeSpeechSession;
-        launchSpeechSession(sessionId, 0);
-      }
-
       // 事件綁定
       stage.addEventListener('click', (e) => {
         if (e.target !== board) {
@@ -1019,8 +674,6 @@
         scheduleToolbarDim();
       });
 
-      btnMic.addEventListener('click', toggleSpeech);
-
       btnDone.addEventListener('click', () => {
         board.blur();
         setTimeout(fitText, 120);
@@ -1028,7 +681,7 @@
       });
 
       if (isIOS) {
-        board.placeholder = '點「語音輸入」，再用鍵盤右下角 🎙️ 說話… (v4)';
+        board.placeholder = '點這裡輸入，或用鍵盤右下角 🎙️ 說話… (v5)';
         board.addEventListener('focus', () => {
           btnDone.style.display = 'inline-flex';
           toolbarDock.classList.remove('dimmed');
