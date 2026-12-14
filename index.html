@@ -390,7 +390,7 @@
       <textarea
         id="board"
         rows="1"
-        placeholder="直接開始打字，或點一下「語音輸入」… (v1)"
+        placeholder="直接開始打字，或點一下「語音輸入」… (v2)"
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
@@ -452,6 +452,7 @@
       const STORAGE_KEYS = {
         history: 'bigTextBoard.history',
         text: 'bigTextBoard.currentText',
+        lastCleared: 'bigTextBoard.lastClearedText',
       };
 
       const app = document.getElementById('app');
@@ -497,6 +498,7 @@
       let speechSilenceWatchdog = null;
       let speechStopFallbackTimer = null;
       let lastSpeechEndTime = 0;
+      let iosSpeechUsedInLoad = false;
 
       function loadHistory() {
         try {
@@ -586,6 +588,10 @@
         const current = board.value;
         if (!current.trim()) {
           board.value = '';
+          if (isIOS && iosSpeechUsedInLoad) {
+            location.reload();
+            return;
+          }
           board.focus();
           fitText();
           return;
@@ -597,7 +603,14 @@
         speechPrefix = '';
         try {
           localStorage.removeItem(STORAGE_KEYS.text);
+          sessionStorage.setItem(STORAGE_KEYS.lastCleared, lastClearedText);
         } catch {}
+        // iOS Safari WebKit 已知 bug：同分頁第二次語音辨識會失去硬體麥克風（頂端無橘點）
+        // 按清除時自動重整頁面（保留復原與紀錄），讓下一次語音回到最穩定的「首次啟動」狀態
+        if (isIOS && iosSpeechUsedInLoad) {
+          location.reload();
+          return;
+        }
         btnUndo.style.display = 'inline-flex';
         fitText();
         board.focus();
@@ -611,6 +624,7 @@
         btnUndo.style.display = 'none';
         try {
           localStorage.setItem(STORAGE_KEYS.text, board.value);
+          sessionStorage.removeItem(STORAGE_KEYS.lastCleared);
         } catch {}
         fitText();
         board.focus();
@@ -764,26 +778,6 @@
         }
       }
 
-      // iOS Safari 第二次啟動 webkitSpeechRecognition 時常只亮網址列麥克風、卻沒喚醒系統硬體麥克風（頂端無橘點）
-      // 先透過 getUserMedia 喚醒並立即釋放音訊管線，強制重置 iOS AVAudioSession
-      async function primeIOSAudioSession() {
-        if (!isIOS || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          return true;
-        }
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          stream.getTracks().forEach((track) => track.stop());
-          return true;
-        } catch (err) {
-          if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
-            showToast('請允許 Safari 取用麥克風權限', 3200);
-            return false;
-          }
-          // 其他非權限錯誤仍嘗試直接啟動語音辨識
-          return true;
-        }
-      }
-
       function launchSpeechSession(sessionId, retryCount = 0) {
         if (sessionId !== activeSpeechSession) return;
         clearTimeout(speechStartWatchdog);
@@ -796,6 +790,10 @@
             activeRecognition.abort();
           } catch {}
           activeRecognition = null;
+        }
+
+        if (isIOS) {
+          iosSpeechUsedInLoad = true;
         }
 
         sessionGotResult = false;
@@ -824,7 +822,7 @@
             } catch {}
             sessionHadError = true;
             cleanupSpeechSession(sessionId, { silent: true });
-            showToast('麥克風無聲音輸入，請再點一次「語音輸入」或重新整理頁面', 3800);
+            showToast('Safari 語音卡住，請按「清除」自動重置，或點畫面用鍵盤麥克風', 4200);
           }, 12000);
         };
 
@@ -868,6 +866,9 @@
           board.value = combined;
           if (combined.trim().length > 0 && lastClearedText) {
             btnUndo.style.display = 'none';
+            try {
+              sessionStorage.removeItem(STORAGE_KEYS.lastCleared);
+            } catch {}
           }
           try {
             localStorage.setItem(STORAGE_KEYS.text, board.value);
@@ -926,7 +927,7 @@
           } else {
             sessionHadError = true;
             cleanupSpeechSession(sessionId, { silent: true });
-            showToast('Safari 語音引擎無回應，請點畫面改用鍵盤麥克風，或重新整理頁面', 4500);
+            showToast('Safari 語音無回應，請按「清除」重置或點畫面用鍵盤麥克風', 4500);
           }
         }, 2500);
 
@@ -936,7 +937,7 @@
           clearTimeout(speechStartWatchdog);
           sessionHadError = true;
           cleanupSpeechSession(sessionId, { silent: true });
-          showToast('已就緒，請再點一次「語音輸入」');
+          showToast('無法啟動麥克風，請按「清除」重置後再試');
         }
       }
 
@@ -946,14 +947,12 @@
         const rec = activeRecognition;
         const sessionId = activeSpeechSession;
         if (!rec) {
-          // 可能仍在 getUserMedia 喚醒階段，遞增 sessionId 取消待啟動的流程
           activeSpeechSession++;
           setMicUI('idle');
           scheduleToolbarDim();
           return;
         }
         if (speechState === 'starting') {
-          // 尚未真正啟動收音就直接取消
           detachRecognition(rec);
           try {
             rec.abort();
@@ -979,7 +978,7 @@
         }, 3500);
       }
 
-      async function toggleSpeech() {
+      function toggleSpeech() {
         if (!SpeechRecognitionAPI) {
           showToast('此瀏覽器不支援語音辨識，建議使用 Chrome、Edge 或 Safari');
           return;
@@ -1008,20 +1007,6 @@
         }
 
         const sessionId = ++activeSpeechSession;
-        setMicUI('starting');
-        toolbarDock.classList.remove('dimmed');
-        clearTimeout(dimTimer);
-
-        if (isIOS) {
-          const ok = await primeIOSAudioSession();
-          if (sessionId !== activeSpeechSession) return;
-          if (!ok) {
-            setMicUI('idle');
-            scheduleToolbarDim();
-            return;
-          }
-        }
-
         launchSpeechSession(sessionId, 0);
       }
 
@@ -1099,6 +1084,11 @@
       try {
         const savedText = localStorage.getItem(STORAGE_KEYS.text);
         if (savedText) board.value = savedText;
+        const savedCleared = sessionStorage.getItem(STORAGE_KEYS.lastCleared);
+        if (savedCleared && !board.value.trim()) {
+          lastClearedText = savedCleared;
+          btnUndo.style.display = 'inline-flex';
+        }
       } catch {}
 
       syncViewportHeight();
