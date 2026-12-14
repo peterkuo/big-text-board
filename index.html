@@ -390,7 +390,7 @@
       <textarea
         id="board"
         rows="1"
-        placeholder="直接開始打字，或點一下「語音輸入」… (v3)"
+        placeholder="直接開始打字，或點一下「語音輸入」… (v4)"
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
@@ -400,7 +400,7 @@
 
     <div class="toolbar-dock" id="toolbarDock">
       <div class="toolbar" role="toolbar" aria-label="控制工具列">
-        <button class="btn mic" id="btnMic" type="button" title="點一下開始語音輸入，再點一下結束">
+        <button class="btn mic" id="btnMic" type="button" title="點一下開始語音輸入">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="9" y="2" width="6" height="12" rx="3"></rect>
             <path d="M5 10a7 7 0 0 0 14 0"></path>
@@ -408,6 +408,10 @@
             <line x1="8" y1="22" x2="16" y2="22"></line>
           </svg>
           <span id="micLabel">語音輸入</span>
+        </button>
+
+        <button class="btn active" id="btnDone" type="button" title="收起鍵盤並放大顯示" style="display:none;">
+          完成
         </button>
 
         <button class="btn danger" id="btnClear" type="button" title="清除畫面 (Esc)">
@@ -463,6 +467,7 @@
 
       const btnMic = document.getElementById('btnMic');
       const micLabel = document.getElementById('micLabel');
+      const btnDone = document.getElementById('btnDone');
       const btnClear = document.getElementById('btnClear');
       const btnUndo = document.getElementById('btnUndo');
       const btnHistory = document.getElementById('btnHistory');
@@ -481,7 +486,7 @@
       let toastTimer = null;
       let history = loadHistory();
 
-      // 點一下開始、再點一下結束（Tap-to-Talk）語音辨識狀態
+      // 語音輸入狀態（桌面 / Android 用 Web Speech API；iOS 改用鍵盤原生聽寫避免 WebKit 音訊鎖死 bug）
       const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
       const isIOS =
         /iPad|iPhone|iPod/.test(navigator.userAgent) ||
@@ -495,11 +500,7 @@
       let sessionGotResult = false;
       let sessionHadError = false;
       let speechStartWatchdog = null;
-      let speechSilenceWatchdog = null;
       let speechStopFallbackTimer = null;
-      let iosPostSpeechReloadTimer = null;
-      let lastSpeechEndTime = 0;
-      let iosSpeechUsedInLoad = false;
 
       function loadHistory() {
         try {
@@ -589,10 +590,6 @@
         const current = board.value;
         if (!current.trim()) {
           board.value = '';
-          if (isIOS && iosSpeechUsedInLoad) {
-            location.reload();
-            return;
-          }
           board.focus();
           fitText();
           return;
@@ -606,12 +603,6 @@
           localStorage.removeItem(STORAGE_KEYS.text);
           sessionStorage.setItem(STORAGE_KEYS.lastCleared, lastClearedText);
         } catch {}
-        // iOS Safari WebKit 已知 bug：同分頁第二次語音辨識會失去硬體麥克風（頂端無橘點）
-        // 按清除時自動重整頁面（保留復原與紀錄），讓下一次語音回到最穩定的「首次啟動」狀態
-        if (isIOS && iosSpeechUsedInLoad) {
-          location.reload();
-          return;
-        }
         btnUndo.style.display = 'inline-flex';
         fitText();
         board.focus();
@@ -782,52 +773,23 @@
         fitText();
       }
 
-      function scheduleIOSPostSpeechReset(delayMs) {
-        if (!isIOS || !iosSpeechUsedInLoad) return;
-        clearTimeout(iosPostSpeechReloadTimer);
-        iosPostSpeechReloadTimer = setTimeout(() => {
-          if (
-            speechState !== 'idle' ||
-            drawer.classList.contains('open') ||
-            document.activeElement === board
-          ) {
-            return;
-          }
-          // 文字、紀錄與復原皆已保存在 localStorage / sessionStorage，背景重整重置 Safari 語音引擎
-          location.reload();
-        }, delayMs);
-      }
-
       function cleanupSpeechSession(sessionId, options = {}) {
         if (sessionId !== activeSpeechSession) return;
         clearTimeout(speechStartWatchdog);
-        clearTimeout(speechSilenceWatchdog);
         clearTimeout(speechStopFallbackTimer);
         detachRecognition(activeRecognition);
         activeRecognition = null;
-        lastSpeechEndTime = Date.now();
-        const gotResult = sessionGotResult;
-        const hadError = sessionHadError;
-        const shouldHintEmpty = !options.silent && !gotResult && !hadError;
+        const shouldHintEmpty = !options.silent && !sessionGotResult && !sessionHadError;
         setMicUI('idle');
         scheduleToolbarDim();
         if (shouldHintEmpty) {
           showToast('沒有辨識到文字，請再點一次「語音輸入」');
-        }
-        // iOS 講完這句後在背景自動重整（文字留著不消失），讓下一次直接點「語音輸入」就是全新的首次狀態
-        if (isIOS && iosSpeechUsedInLoad) {
-          if (gotResult) {
-            scheduleIOSPostSpeechReset(350);
-          } else if (!hadError) {
-            scheduleIOSPostSpeechReset(1800);
-          }
         }
       }
 
       function launchSpeechSession(sessionId, retryCount = 0) {
         if (sessionId !== activeSpeechSession) return;
         clearTimeout(speechStartWatchdog);
-        clearTimeout(speechSilenceWatchdog);
         clearTimeout(speechStopFallbackTimer);
 
         if (activeRecognition) {
@@ -836,10 +798,6 @@
             activeRecognition.abort();
           } catch {}
           activeRecognition = null;
-        }
-
-        if (isIOS) {
-          iosSpeechUsedInLoad = true;
         }
 
         sessionGotResult = false;
@@ -852,47 +810,25 @@
 
         const rec = new SpeechRecognitionAPI();
         rec.lang = 'zh-TW';
-        // iOS Safari 使用 continuous=true 極易在第二次啟動時卡死，改用單段模式（講完自動結束）
-        rec.continuous = !isIOS;
+        rec.continuous = true;
         rec.interimResults = true;
         rec.maxAlternatives = 1;
-
-        const armSilenceWatchdog = () => {
-          if (!isIOS) return;
-          clearTimeout(speechSilenceWatchdog);
-          speechSilenceWatchdog = setTimeout(() => {
-            if (sessionId !== activeSpeechSession || speechState !== 'listening') return;
-            detachRecognition(rec);
-            try {
-              rec.abort();
-            } catch {}
-            sessionHadError = true;
-            cleanupSpeechSession(sessionId, { silent: true });
-            showToast('Safari 語音卡住，請按「清除」自動重置，或點畫面用鍵盤麥克風', 4200);
-          }, 12000);
-        };
 
         const markStarted = () => {
           if (sessionId !== activeSpeechSession) return;
           clearTimeout(speechStartWatchdog);
           if (speechState === 'starting') {
             setMicUI('listening');
-            armSilenceWatchdog();
           }
         };
 
         rec.onstart = markStarted;
         rec.onaudiostart = markStarted;
-        rec.onspeechstart = () => {
-          if (sessionId !== activeSpeechSession) return;
-          markStarted();
-          armSilenceWatchdog();
-        };
+        rec.onspeechstart = markStarted;
 
         rec.onresult = (event) => {
           if (sessionId !== activeSpeechSession) return;
           markStarted();
-          clearTimeout(speechSilenceWatchdog);
           let finalPart = '';
           let interimPart = '';
           for (let i = 0; i < event.results.length; i++) {
@@ -925,11 +861,10 @@
         rec.onerror = (event) => {
           if (sessionId !== activeSpeechSession) return;
           clearTimeout(speechStartWatchdog);
-          clearTimeout(speechSilenceWatchdog);
           const err = event.error;
           sessionHadError = true;
           if (err === 'not-allowed' || err === 'service-not-allowed') {
-            showToast('請允許 Safari 使用麥克風與語音辨識權限（設定→鍵盤→啟用聽寫）', 3800);
+            showToast('請允許瀏覽器使用麥克風與語音辨識權限', 3200);
           } else if (err === 'audio-capture') {
             showToast('找不到可用的麥克風裝置');
           } else if (err === 'network') {
@@ -957,7 +892,6 @@
           } catch {}
         }
 
-        // iOS Safari 若啟動逾時未觸發 onstart，自動清理並重試一次
         speechStartWatchdog = setTimeout(() => {
           if (sessionId !== activeSpeechSession || speechState !== 'starting') return;
           detachRecognition(rec);
@@ -973,7 +907,7 @@
           } else {
             sessionHadError = true;
             cleanupSpeechSession(sessionId, { silent: true });
-            showToast('Safari 語音無回應，請按「清除」重置或點畫面用鍵盤麥克風', 4500);
+            showToast('語音引擎無回應，請再試一次', 3500);
           }
         }, 2500);
 
@@ -983,13 +917,12 @@
           clearTimeout(speechStartWatchdog);
           sessionHadError = true;
           cleanupSpeechSession(sessionId, { silent: true });
-          showToast('無法啟動麥克風，請按「清除」重置後再試');
+          showToast('無法啟動麥克風，請再試一次');
         }
       }
 
       function stopSpeech() {
         clearTimeout(speechStartWatchdog);
-        clearTimeout(speechSilenceWatchdog);
         const rec = activeRecognition;
         const sessionId = activeSpeechSession;
         if (!rec) {
@@ -1025,6 +958,14 @@
       }
 
       function toggleSpeech() {
+        // iOS 改用鍵盤右下角原生麥克風（聽寫）：自動存檔清畫面並叫出鍵盤，100% 穩定不卡死
+        if (isIOS) {
+          archiveAndClearBoardForNextSpeech();
+          board.focus();
+          showToast('請點鍵盤右下角 🎙️ 麥克風說話，說完點「完成」放大顯示', 3600);
+          return;
+        }
+
         if (!SpeechRecognitionAPI) {
           showToast('此瀏覽器不支援語音辨識，建議使用 Chrome、Edge 或 Safari');
           return;
@@ -1040,21 +981,11 @@
           return;
         }
 
-        clearTimeout(iosPostSpeechReloadTimer);
-
-        // 收起虛擬鍵盤，避免與語音輸入搶焦點
         if (document.activeElement === board) {
           board.blur();
         }
 
-        // iOS 上剛結束語音時留短暫冷卻，讓 AVAudioSession 完整釋放
-        const elapsed = Date.now() - lastSpeechEndTime;
-        if (isIOS && lastSpeechEndTime > 0 && elapsed < 600) {
-          showToast('麥克風剛結束，請再點一次', 1200);
-          return;
-        }
-
-        // 點一下「語音輸入」時自動將上一句存進紀錄並清空畫面，使用者不需要額外多按「清除」
+        // 點一下「語音輸入」時自動將上一句存進紀錄並清空畫面
         archiveAndClearBoardForNextSpeech();
 
         const sessionId = ++activeSpeechSession;
@@ -1089,6 +1020,26 @@
       });
 
       btnMic.addEventListener('click', toggleSpeech);
+
+      btnDone.addEventListener('click', () => {
+        board.blur();
+        setTimeout(fitText, 120);
+        scheduleToolbarDim();
+      });
+
+      if (isIOS) {
+        board.placeholder = '點「語音輸入」，再用鍵盤右下角 🎙️ 說話… (v4)';
+        board.addEventListener('focus', () => {
+          btnDone.style.display = 'inline-flex';
+          toolbarDock.classList.remove('dimmed');
+          clearTimeout(dimTimer);
+        });
+        board.addEventListener('blur', () => {
+          btnDone.style.display = 'none';
+          setTimeout(fitText, 120);
+          scheduleToolbarDim();
+        });
+      }
 
       btnClear.addEventListener('click', clearBoard);
       btnUndo.addEventListener('click', undoClear);
