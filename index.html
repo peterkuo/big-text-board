@@ -212,6 +212,11 @@
       background: #1d4ed8;
     }
 
+    .btn.mic.starting {
+      background: #d97706;
+      color: #ffffff;
+    }
+
     .btn.mic.listening {
       background: #ef4444;
       color: #ffffff;
@@ -384,7 +389,7 @@
       <textarea
         id="board"
         rows="1"
-        placeholder="直接開始打字，或按住「按住說話」…"
+        placeholder="直接開始打字，或點一下「語音輸入」…"
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
@@ -394,14 +399,14 @@
 
     <div class="toolbar-dock" id="toolbarDock">
       <div class="toolbar" role="toolbar" aria-label="控制工具列">
-        <button class="btn mic" id="btnMic" type="button" title="按住開始語音辨識，放開即結束">
+        <button class="btn mic" id="btnMic" type="button" title="點一下開始語音輸入，再點一下結束">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="9" y="2" width="6" height="12" rx="3"></rect>
             <path d="M5 10a7 7 0 0 0 14 0"></path>
             <line x1="12" y1="19" x2="12" y2="22"></line>
             <line x1="8" y1="22" x2="16" y2="22"></line>
           </svg>
-          <span id="micLabel">按住說話</span>
+          <span id="micLabel">語音輸入</span>
         </button>
 
         <button class="btn danger" id="btnClear" type="button" title="清除畫面 (Esc)">
@@ -474,23 +479,23 @@
       let toastTimer = null;
       let history = loadHistory();
 
-      // 按住說話（Push-to-Talk）語音辨識狀態
+      // 點一下開始、再點一下結束（Tap-to-Talk）語音辨識狀態
       const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
       const isIOS =
         /iPad|iPhone|iPod/.test(navigator.userAgent) ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      // idle | starting | listening | finishing
+      let speechState = 'idle';
       let activeRecognition = null;
       let activeSpeechSession = 0;
-      let activePointerId = null;
-      let isHoldingMic = false;
-      let isRecognizing = false;
-      let isFinishingSpeech = false;
       let speechBaseText = '';
       let speechPrefix = '';
-      let speechStartTime = 0;
       let sessionGotResult = false;
       let sessionHadError = false;
+      let speechStartWatchdog = null;
       let speechStopFallbackTimer = null;
+      let speechCooldownTimer = null;
+      let lastSpeechEndTime = 0;
 
       function loadHistory() {
         try {
@@ -530,8 +535,7 @@
         if (
           board.value.trim().length > 0 &&
           !drawer.classList.contains('open') &&
-          !isHoldingMic &&
-          !isRecognizing
+          speechState === 'idle'
         ) {
           dimTimer = setTimeout(() => {
             toolbarDock.classList.add('dimmed');
@@ -588,6 +592,8 @@
         lastClearedText = current;
         pushHistory(current);
         board.value = '';
+        speechBaseText = '';
+        speechPrefix = '';
         try {
           localStorage.removeItem(STORAGE_KEYS.text);
         } catch {}
@@ -713,102 +719,92 @@
         fitText();
       }
 
-      /* 按住說話（Push-to-Talk）語音辨識 */
+      /* 點一下開始、再點一下結束（Tap-to-Talk）語音辨識 */
       function setMicUI(state) {
-        btnMic.classList.remove('listening', 'finishing');
-        if (state === 'listening') {
+        speechState = state;
+        btnMic.classList.remove('starting', 'listening', 'finishing');
+        if (state === 'starting') {
+          btnMic.classList.add('starting');
+          micLabel.textContent = '啟動中…';
+        } else if (state === 'listening') {
           btnMic.classList.add('listening');
-          micLabel.textContent = '聆聽中…';
+          micLabel.textContent = '停止說話';
         } else if (state === 'finishing') {
           btnMic.classList.add('finishing');
           micLabel.textContent = '處理中…';
         } else {
-          micLabel.textContent = '按住說話';
+          micLabel.textContent = '語音輸入';
         }
       }
 
-      function cleanupSpeechSession(sessionId) {
+      function detachRecognition(rec) {
+        if (!rec) return;
+        rec.onstart = null;
+        rec.onaudiostart = null;
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+      }
+
+      function cleanupSpeechSession(sessionId, options = {}) {
         if (sessionId !== activeSpeechSession) return;
+        clearTimeout(speechStartWatchdog);
         clearTimeout(speechStopFallbackTimer);
-        const heldMs = Date.now() - speechStartTime;
-        const shouldHintEmpty = !sessionGotResult && !sessionHadError && heldMs > 500;
-        isRecognizing = false;
-        isFinishingSpeech = false;
-        isHoldingMic = false;
-        activePointerId = null;
+        clearTimeout(speechCooldownTimer);
+        detachRecognition(activeRecognition);
         activeRecognition = null;
+        lastSpeechEndTime = Date.now();
+        const shouldHintEmpty = !options.silent && !sessionGotResult && !sessionHadError;
         setMicUI('idle');
         scheduleToolbarDim();
         if (shouldHintEmpty) {
-          showToast('沒有辨識到文字，請靠近麥克風再按住說一次');
+          showToast('沒有辨識到文字，請再點一次「語音輸入」');
         }
       }
 
-      function startPushToTalk(e) {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        e.preventDefault();
-
-        if (!SpeechRecognitionAPI) {
-          showToast('此瀏覽器不支援語音辨識，建議使用 Chrome、Edge 或 Safari');
-          return;
-        }
-
-        if (isHoldingMic) return;
-
-        // iOS 上若前一次還在收尾，避免 abort() 造成語音引擎卡死
-        if (activeRecognition && isIOS) {
-          showToast('上一句處理中，請稍候 1 秒再按');
-          return;
-        }
-
-        if (e.pointerType !== 'mouse' && document.activeElement === board) {
-          board.blur();
-        }
-
-        isHoldingMic = true;
-        isFinishingSpeech = false;
-        activePointerId = e.pointerId;
-        if (e.pointerType === 'mouse') {
-          try {
-            btnMic.setPointerCapture(e.pointerId);
-          } catch {}
-        }
+      function launchSpeechSession(retryCount = 0) {
+        clearTimeout(speechStartWatchdog);
+        clearTimeout(speechStopFallbackTimer);
+        clearTimeout(speechCooldownTimer);
 
         if (activeRecognition) {
+          detachRecognition(activeRecognition);
           try {
             activeRecognition.abort();
           } catch {}
           activeRecognition = null;
         }
-        clearTimeout(speechStopFallbackTimer);
 
         const sessionId = ++activeSpeechSession;
-        speechStartTime = Date.now();
         sessionGotResult = false;
         sessionHadError = false;
-        speechBaseText = board.value;
-        speechPrefix =
-          speechBaseText.trim().length > 0 && !speechBaseText.endsWith('\n') ? '\n' : '';
+        if (retryCount === 0) {
+          speechBaseText = board.value;
+          speechPrefix =
+            speechBaseText.trim().length > 0 && !speechBaseText.endsWith('\n') ? '\n' : '';
+        }
 
         const rec = new SpeechRecognitionAPI();
         rec.lang = 'zh-TW';
-        // iOS Safari 使用 continuous=true 在第二次辨識後極易卡死無字，改用單段模式
+        // iOS Safari 使用 continuous=true 極易在第二次啟動時卡死，改用單段模式（講完自動結束）
         rec.continuous = !isIOS;
         rec.interimResults = true;
         rec.maxAlternatives = 1;
 
-        rec.onstart = () => {
+        const markStarted = () => {
           if (sessionId !== activeSpeechSession) return;
-          isRecognizing = true;
-          if (!isHoldingMic) {
-            try {
-              rec.stop();
-            } catch {}
+          clearTimeout(speechStartWatchdog);
+          if (speechState === 'starting') {
+            setMicUI('listening');
           }
         };
 
+        rec.onstart = markStarted;
+        rec.onaudiostart = markStarted;
+
         rec.onresult = (event) => {
           if (sessionId !== activeSpeechSession) return;
+          markStarted();
           let finalPart = '';
           let interimPart = '';
           for (let i = 0; i < event.results.length; i++) {
@@ -837,10 +833,11 @@
 
         rec.onerror = (event) => {
           if (sessionId !== activeSpeechSession) return;
+          clearTimeout(speechStartWatchdog);
           const err = event.error;
           sessionHadError = true;
           if (err === 'not-allowed' || err === 'service-not-allowed') {
-            showToast('請允許 Safari 使用麥克風與語音辨識權限', 3200);
+            showToast('請允許 Safari 使用麥克風與語音辨識權限（設定→鍵盤→啟用聽寫）', 3800);
           } else if (err === 'audio-capture') {
             showToast('找不到可用的麥克風裝置');
           } else if (err === 'network') {
@@ -850,7 +847,7 @@
           } else if (err !== 'aborted') {
             showToast('語音辨識發生錯誤：' + err);
           }
-          cleanupSpeechSession(sessionId);
+          cleanupSpeechSession(sessionId, { silent: true });
         };
 
         rec.onend = () => {
@@ -858,63 +855,112 @@
         };
 
         activeRecognition = rec;
-        setMicUI('listening');
+        setMicUI('starting');
         toolbarDock.classList.remove('dimmed');
         clearTimeout(dimTimer);
 
-        if (navigator.vibrate) {
+        if (retryCount === 0 && navigator.vibrate) {
           try {
             navigator.vibrate(18);
           } catch {}
         }
 
+        // iOS Safari 偶發第二次 start() 靜默無回應（橘點不出現），逾時自動重試一次
+        speechStartWatchdog = setTimeout(() => {
+          if (sessionId !== activeSpeechSession || speechState !== 'starting') return;
+          detachRecognition(rec);
+          try {
+            rec.abort();
+          } catch {}
+          activeRecognition = null;
+          if (retryCount < 1) {
+            setTimeout(() => {
+              if (sessionId !== activeSpeechSession) return;
+              launchSpeechSession(retryCount + 1);
+            }, 350);
+          } else {
+            sessionHadError = true;
+            cleanupSpeechSession(sessionId, { silent: true });
+            showToast('Safari 語音引擎無回應，請點畫面改用鍵盤麥克風，或重新整理頁面', 4500);
+          }
+        }, 2500);
+
         try {
           rec.start();
         } catch {
+          clearTimeout(speechStartWatchdog);
           sessionHadError = true;
-          cleanupSpeechSession(sessionId);
-          showToast('無法啟動麥克風，請再試一次');
+          cleanupSpeechSession(sessionId, { silent: true });
+          showToast('無法啟動麥克風，請稍候 1 秒再試一次');
         }
       }
 
-      function stopPushToTalk(e) {
-        if (!isHoldingMic) return;
-        if (e && e.pointerId !== undefined && activePointerId !== null && e.pointerId !== activePointerId) {
-          return;
-        }
-        isHoldingMic = false;
-        if (activePointerId !== null) {
-          try {
-            if (btnMic.hasPointerCapture(activePointerId)) {
-              btnMic.releasePointerCapture(activePointerId);
-            }
-          } catch {}
-          activePointerId = null;
-        }
-
+      function stopSpeech() {
+        clearTimeout(speechStartWatchdog);
+        clearTimeout(speechCooldownTimer);
         const rec = activeRecognition;
         const sessionId = activeSpeechSession;
-        if (rec) {
-          isFinishingSpeech = true;
-          setMicUI('finishing');
-          try {
-            rec.stop();
-          } catch {
-            cleanupSpeechSession(sessionId);
-            return;
-          }
-          // 給 iOS 語音伺服器充足時間（4 秒）回傳最後幾個字，避免過早 abort() 導致卡死
-          clearTimeout(speechStopFallbackTimer);
-          speechStopFallbackTimer = setTimeout(() => {
-            try {
-              rec.abort();
-            } catch {}
-            cleanupSpeechSession(sessionId);
-          }, 4000);
-        } else {
+        if (!rec) {
           setMicUI('idle');
           scheduleToolbarDim();
+          return;
         }
+        if (speechState === 'starting') {
+          // 尚未真正啟動收音就直接取消
+          detachRecognition(rec);
+          try {
+            rec.abort();
+          } catch {}
+          cleanupSpeechSession(sessionId, { silent: true });
+          return;
+        }
+        setMicUI('finishing');
+        try {
+          rec.stop();
+        } catch {
+          cleanupSpeechSession(sessionId, { silent: true });
+          return;
+        }
+        clearTimeout(speechStopFallbackTimer);
+        speechStopFallbackTimer = setTimeout(() => {
+          if (sessionId !== activeSpeechSession) return;
+          detachRecognition(rec);
+          try {
+            rec.abort();
+          } catch {}
+          cleanupSpeechSession(sessionId, { silent: true });
+        }, 3500);
+      }
+
+      function toggleSpeech() {
+        if (!SpeechRecognitionAPI) {
+          showToast('此瀏覽器不支援語音辨識，建議使用 Chrome、Edge 或 Safari');
+          return;
+        }
+
+        if (speechState === 'finishing') {
+          showToast('上一句處理中，請稍候…', 1200);
+          return;
+        }
+
+        if (speechState === 'starting' || speechState === 'listening') {
+          stopSpeech();
+          return;
+        }
+
+        // 收起虛擬鍵盤，避免與語音輸入搶焦點
+        if (document.activeElement === board) {
+          board.blur();
+        }
+
+        // iOS 上剛結束語音時留短暫冷卻，讓 AVAudioSession 完整釋放，並確保每次 start() 都在 click 同步觸發
+        const elapsed = Date.now() - lastSpeechEndTime;
+        if (isIOS && lastSpeechEndTime > 0 && elapsed < 600) {
+          showToast('麥克風剛結束，請再點一次', 1200);
+          return;
+        }
+
+        launchSpeechSession(0);
       }
 
       // 事件綁定
@@ -944,11 +990,7 @@
         scheduleToolbarDim();
       });
 
-      btnMic.addEventListener('pointerdown', startPushToTalk);
-      window.addEventListener('pointerup', stopPushToTalk);
-      window.addEventListener('pointercancel', stopPushToTalk);
-      btnMic.addEventListener('contextmenu', (e) => e.preventDefault());
-      window.addEventListener('blur', () => stopPushToTalk());
+      btnMic.addEventListener('click', toggleSpeech);
 
       btnClear.addEventListener('click', clearBoard);
       btnUndo.addEventListener('click', undoClear);
