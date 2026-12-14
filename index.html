@@ -366,7 +366,7 @@
 
     @media (max-width: 640px) {
       .stage {
-        padding: 18px 16px 96px;
+        padding: max(20px, env(safe-area-inset-top)) 16px calc(136px + env(safe-area-inset-bottom));
       }
       .toolbar {
         gap: 6px;
@@ -493,8 +493,8 @@
       let sessionGotResult = false;
       let sessionHadError = false;
       let speechStartWatchdog = null;
+      let speechSilenceWatchdog = null;
       let speechStopFallbackTimer = null;
-      let speechCooldownTimer = null;
       let lastSpeechEndTime = 0;
 
       function loadHistory() {
@@ -741,6 +741,7 @@
         if (!rec) return;
         rec.onstart = null;
         rec.onaudiostart = null;
+        rec.onspeechstart = null;
         rec.onresult = null;
         rec.onerror = null;
         rec.onend = null;
@@ -749,8 +750,8 @@
       function cleanupSpeechSession(sessionId, options = {}) {
         if (sessionId !== activeSpeechSession) return;
         clearTimeout(speechStartWatchdog);
+        clearTimeout(speechSilenceWatchdog);
         clearTimeout(speechStopFallbackTimer);
-        clearTimeout(speechCooldownTimer);
         detachRecognition(activeRecognition);
         activeRecognition = null;
         lastSpeechEndTime = Date.now();
@@ -762,10 +763,31 @@
         }
       }
 
-      function launchSpeechSession(retryCount = 0) {
+      // iOS Safari 第二次啟動 webkitSpeechRecognition 時常只亮網址列麥克風、卻沒喚醒系統硬體麥克風（頂端無橘點）
+      // 先透過 getUserMedia 喚醒並立即釋放音訊管線，強制重置 iOS AVAudioSession
+      async function primeIOSAudioSession() {
+        if (!isIOS || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return true;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach((track) => track.stop());
+          return true;
+        } catch (err) {
+          if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+            showToast('請允許 Safari 取用麥克風權限', 3200);
+            return false;
+          }
+          // 其他非權限錯誤仍嘗試直接啟動語音辨識
+          return true;
+        }
+      }
+
+      function launchSpeechSession(sessionId, retryCount = 0) {
+        if (sessionId !== activeSpeechSession) return;
         clearTimeout(speechStartWatchdog);
+        clearTimeout(speechSilenceWatchdog);
         clearTimeout(speechStopFallbackTimer);
-        clearTimeout(speechCooldownTimer);
 
         if (activeRecognition) {
           detachRecognition(activeRecognition);
@@ -775,7 +797,6 @@
           activeRecognition = null;
         }
 
-        const sessionId = ++activeSpeechSession;
         sessionGotResult = false;
         sessionHadError = false;
         if (retryCount === 0) {
@@ -791,20 +812,42 @@
         rec.interimResults = true;
         rec.maxAlternatives = 1;
 
+        const armSilenceWatchdog = () => {
+          if (!isIOS) return;
+          clearTimeout(speechSilenceWatchdog);
+          speechSilenceWatchdog = setTimeout(() => {
+            if (sessionId !== activeSpeechSession || speechState !== 'listening') return;
+            detachRecognition(rec);
+            try {
+              rec.abort();
+            } catch {}
+            sessionHadError = true;
+            cleanupSpeechSession(sessionId, { silent: true });
+            showToast('麥克風無聲音輸入，請再點一次「語音輸入」或重新整理頁面', 3800);
+          }, 12000);
+        };
+
         const markStarted = () => {
           if (sessionId !== activeSpeechSession) return;
           clearTimeout(speechStartWatchdog);
           if (speechState === 'starting') {
             setMicUI('listening');
+            armSilenceWatchdog();
           }
         };
 
         rec.onstart = markStarted;
         rec.onaudiostart = markStarted;
+        rec.onspeechstart = () => {
+          if (sessionId !== activeSpeechSession) return;
+          markStarted();
+          armSilenceWatchdog();
+        };
 
         rec.onresult = (event) => {
           if (sessionId !== activeSpeechSession) return;
           markStarted();
+          clearTimeout(speechSilenceWatchdog);
           let finalPart = '';
           let interimPart = '';
           for (let i = 0; i < event.results.length; i++) {
@@ -834,6 +877,7 @@
         rec.onerror = (event) => {
           if (sessionId !== activeSpeechSession) return;
           clearTimeout(speechStartWatchdog);
+          clearTimeout(speechSilenceWatchdog);
           const err = event.error;
           sessionHadError = true;
           if (err === 'not-allowed' || err === 'service-not-allowed') {
@@ -865,7 +909,7 @@
           } catch {}
         }
 
-        // iOS Safari 偶發第二次 start() 靜默無回應（橘點不出現），逾時自動重試一次
+        // iOS Safari 若啟動逾時未觸發 onstart，自動清理並重試一次
         speechStartWatchdog = setTimeout(() => {
           if (sessionId !== activeSpeechSession || speechState !== 'starting') return;
           detachRecognition(rec);
@@ -876,7 +920,7 @@
           if (retryCount < 1) {
             setTimeout(() => {
               if (sessionId !== activeSpeechSession) return;
-              launchSpeechSession(retryCount + 1);
+              launchSpeechSession(sessionId, retryCount + 1);
             }, 350);
           } else {
             sessionHadError = true;
@@ -891,16 +935,18 @@
           clearTimeout(speechStartWatchdog);
           sessionHadError = true;
           cleanupSpeechSession(sessionId, { silent: true });
-          showToast('無法啟動麥克風，請稍候 1 秒再試一次');
+          showToast('已就緒，請再點一次「語音輸入」');
         }
       }
 
       function stopSpeech() {
         clearTimeout(speechStartWatchdog);
-        clearTimeout(speechCooldownTimer);
+        clearTimeout(speechSilenceWatchdog);
         const rec = activeRecognition;
         const sessionId = activeSpeechSession;
         if (!rec) {
+          // 可能仍在 getUserMedia 喚醒階段，遞增 sessionId 取消待啟動的流程
+          activeSpeechSession++;
           setMicUI('idle');
           scheduleToolbarDim();
           return;
@@ -932,7 +978,7 @@
         }, 3500);
       }
 
-      function toggleSpeech() {
+      async function toggleSpeech() {
         if (!SpeechRecognitionAPI) {
           showToast('此瀏覽器不支援語音辨識，建議使用 Chrome、Edge 或 Safari');
           return;
@@ -953,14 +999,29 @@
           board.blur();
         }
 
-        // iOS 上剛結束語音時留短暫冷卻，讓 AVAudioSession 完整釋放，並確保每次 start() 都在 click 同步觸發
+        // iOS 上剛結束語音時留短暫冷卻，讓 AVAudioSession 完整釋放
         const elapsed = Date.now() - lastSpeechEndTime;
         if (isIOS && lastSpeechEndTime > 0 && elapsed < 600) {
           showToast('麥克風剛結束，請再點一次', 1200);
           return;
         }
 
-        launchSpeechSession(0);
+        const sessionId = ++activeSpeechSession;
+        setMicUI('starting');
+        toolbarDock.classList.remove('dimmed');
+        clearTimeout(dimTimer);
+
+        if (isIOS) {
+          const ok = await primeIOSAudioSession();
+          if (sessionId !== activeSpeechSession) return;
+          if (!ok) {
+            setMicUI('idle');
+            scheduleToolbarDim();
+            return;
+          }
+        }
+
+        launchSpeechSession(sessionId, 0);
       }
 
       // 事件綁定
