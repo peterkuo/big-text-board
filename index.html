@@ -390,7 +390,7 @@
       <textarea
         id="board"
         rows="1"
-        placeholder="直接開始打字，或點一下「語音輸入」… (v2)"
+        placeholder="直接開始打字，或點一下「語音輸入」… (v3)"
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
@@ -497,6 +497,7 @@
       let speechStartWatchdog = null;
       let speechSilenceWatchdog = null;
       let speechStopFallbackTimer = null;
+      let iosPostSpeechReloadTimer = null;
       let lastSpeechEndTime = 0;
       let iosSpeechUsedInLoad = false;
 
@@ -762,6 +763,41 @@
         rec.onend = null;
       }
 
+      function archiveAndClearBoardForNextSpeech() {
+        const current = board.value;
+        if (current.trim()) {
+          lastClearedText = current;
+          pushHistory(current);
+          btnUndo.style.display = 'inline-flex';
+          try {
+            sessionStorage.setItem(STORAGE_KEYS.lastCleared, lastClearedText);
+          } catch {}
+        }
+        board.value = '';
+        speechBaseText = '';
+        speechPrefix = '';
+        try {
+          localStorage.removeItem(STORAGE_KEYS.text);
+        } catch {}
+        fitText();
+      }
+
+      function scheduleIOSPostSpeechReset(delayMs) {
+        if (!isIOS || !iosSpeechUsedInLoad) return;
+        clearTimeout(iosPostSpeechReloadTimer);
+        iosPostSpeechReloadTimer = setTimeout(() => {
+          if (
+            speechState !== 'idle' ||
+            drawer.classList.contains('open') ||
+            document.activeElement === board
+          ) {
+            return;
+          }
+          // 文字、紀錄與復原皆已保存在 localStorage / sessionStorage，背景重整重置 Safari 語音引擎
+          location.reload();
+        }, delayMs);
+      }
+
       function cleanupSpeechSession(sessionId, options = {}) {
         if (sessionId !== activeSpeechSession) return;
         clearTimeout(speechStartWatchdog);
@@ -770,11 +806,21 @@
         detachRecognition(activeRecognition);
         activeRecognition = null;
         lastSpeechEndTime = Date.now();
-        const shouldHintEmpty = !options.silent && !sessionGotResult && !sessionHadError;
+        const gotResult = sessionGotResult;
+        const hadError = sessionHadError;
+        const shouldHintEmpty = !options.silent && !gotResult && !hadError;
         setMicUI('idle');
         scheduleToolbarDim();
         if (shouldHintEmpty) {
           showToast('沒有辨識到文字，請再點一次「語音輸入」');
+        }
+        // iOS 講完這句後在背景自動重整（文字留著不消失），讓下一次直接點「語音輸入」就是全新的首次狀態
+        if (isIOS && iosSpeechUsedInLoad) {
+          if (gotResult) {
+            scheduleIOSPostSpeechReset(350);
+          } else if (!hadError) {
+            scheduleIOSPostSpeechReset(1800);
+          }
         }
       }
 
@@ -994,6 +1040,8 @@
           return;
         }
 
+        clearTimeout(iosPostSpeechReloadTimer);
+
         // 收起虛擬鍵盤，避免與語音輸入搶焦點
         if (document.activeElement === board) {
           board.blur();
@@ -1005,6 +1053,9 @@
           showToast('麥克風剛結束，請再點一次', 1200);
           return;
         }
+
+        // 點一下「語音輸入」時自動將上一句存進紀錄並清空畫面，使用者不需要額外多按「清除」
+        archiveAndClearBoardForNextSpeech();
 
         const sessionId = ++activeSpeechSession;
         launchSpeechSession(sessionId, 0);
@@ -1093,7 +1144,9 @@
 
       syncViewportHeight();
       syncFullscreenBtn();
-      board.focus();
+      if (!isIOS) {
+        board.focus();
+      }
       scheduleToolbarDim();
     })();
   </script>
