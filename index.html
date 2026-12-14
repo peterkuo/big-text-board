@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="大字對話板" />
+  <meta name="theme-color" content="#121212" />
   <title>大字對話板</title>
   <style>
     :root {
@@ -56,7 +61,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 28px 32px 104px;
+      padding: max(28px, env(safe-area-inset-top)) 32px 104px;
       cursor: text;
       overflow: hidden;
     }
@@ -503,13 +508,13 @@
         saveHistory();
       }
 
-      function showToast(message) {
+      function showToast(message, duration = 2000) {
         toast.textContent = message;
         toast.classList.add('show');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           toast.classList.remove('show');
-        }, 2000);
+        }, duration);
       }
 
       function scheduleToolbarDim() {
@@ -642,20 +647,53 @@
         scheduleToolbarDim();
       }
 
+      const isStandalone =
+        window.navigator.standalone === true ||
+        window.matchMedia('(display-mode: standalone)').matches;
+
+      function getFullscreenElement() {
+        return document.fullscreenElement || document.webkitFullscreenElement || null;
+      }
+
+      function canUseFullscreen() {
+        const el = document.documentElement;
+        return Boolean(
+          (document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+            (el.requestFullscreen || el.webkitRequestFullscreen)
+        );
+      }
+
       async function toggleFullscreen() {
+        if (!canUseFullscreen()) {
+          showToast('iPhone 請點底部「分享」→「加入主畫面」，從桌面打開就是全螢幕', 4200);
+          return;
+        }
         try {
-          if (!document.fullscreenElement) {
-            await document.documentElement.requestFullscreen();
+          if (!getFullscreenElement()) {
+            const el = document.documentElement;
+            if (el.requestFullscreen) {
+              await el.requestFullscreen();
+            } else if (el.webkitRequestFullscreen) {
+              el.webkitRequestFullscreen();
+            }
           } else {
-            await document.exitFullscreen();
+            if (document.exitFullscreen) {
+              await document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+              document.webkitExitFullscreen();
+            }
           }
         } catch {
-          showToast('此瀏覽器不支援自動全螢幕');
+          showToast('iPhone 請點底部「分享」→「加入主畫面」，從桌面打開就是全螢幕', 4200);
         }
       }
 
       function syncFullscreenBtn() {
-        const isFs = Boolean(document.fullscreenElement);
+        if (isStandalone) {
+          btnFullscreen.style.display = 'none';
+          return;
+        }
+        const isFs = Boolean(getFullscreenElement());
         btnFullscreen.classList.toggle('active', isFs);
         btnFullscreen.textContent = isFs ? '退出全螢幕' : '全螢幕';
       }
@@ -889,9 +927,11 @@
       });
 
       btnFullscreen.addEventListener('click', toggleFullscreen);
-      document.addEventListener('fullscreenchange', () => {
-        syncFullscreenBtn();
-        setTimeout(fitText, 60);
+      ['fullscreenchange', 'webkitfullscreenchange'].forEach((evt) => {
+        document.addEventListener(evt, () => {
+          syncFullscreenBtn();
+          setTimeout(fitText, 60);
+        });
       });
 
       document.addEventListener('keydown', (e) => {
