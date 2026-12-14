@@ -61,7 +61,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: max(28px, env(safe-area-inset-top)) 32px 104px;
+      padding: max(12px, env(safe-area-inset-top)) 16px calc(76px + env(safe-area-inset-bottom));
       cursor: text;
       overflow: hidden;
     }
@@ -76,15 +76,15 @@
       color: var(--fg);
       font-family: inherit;
       font-weight: 700;
-      line-height: 1.28;
-      letter-spacing: 0.02em;
+      line-height: 1.18;
+      letter-spacing: 0.01em;
       text-align: center;
       caret-color: var(--fg);
       overflow-y: auto;
       overflow-x: hidden;
       word-break: break-word;
       overflow-wrap: anywhere;
-      padding: 4px 8px;
+      padding: 2px 4px;
       scrollbar-width: none;
     }
 
@@ -109,21 +109,21 @@
       overflow-wrap: anywhere;
       font-family: inherit;
       font-weight: 700;
-      line-height: 1.28;
-      letter-spacing: 0.02em;
+      line-height: 1.18;
+      letter-spacing: 0.01em;
       text-align: center;
-      padding: 4px 8px;
+      padding: 2px 4px;
     }
 
     /* 底部極簡懸浮工具列 */
     .toolbar-dock {
-      position: fixed;
+      position: absolute;
       left: 0;
       right: 0;
-      bottom: max(16px, env(safe-area-inset-bottom));
+      bottom: max(10px, env(safe-area-inset-bottom));
       display: flex;
       justify-content: center;
-      padding: 0 14px;
+      padding: 0 10px;
       pointer-events: none;
       z-index: 20;
       transition: opacity 0.25s ease;
@@ -317,14 +317,14 @@
 
     @media (max-width: 640px) {
       .stage {
-        padding: max(20px, env(safe-area-inset-top)) 16px calc(136px + env(safe-area-inset-bottom));
+        padding: max(8px, env(safe-area-inset-top)) 8px calc(72px + env(safe-area-inset-bottom));
       }
       .toolbar {
         gap: 6px;
-        padding: 8px 10px;
+        padding: 6px 8px;
       }
       .btn {
-        height: 42px;
+        height: 40px;
         padding: 0 13px;
         font-size: 15px;
       }
@@ -338,7 +338,7 @@
       <textarea
         id="board"
         rows="1"
-        placeholder="直接開始打字… (v5)"
+        placeholder="直接開始打字… (v6)"
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
@@ -473,12 +473,17 @@
 
       /* 永遠自動計算能塞進可視區域的最大字體大小 */
       function fitText() {
+        const dockRect = toolbarDock.getBoundingClientRect();
+        const appRect = app.getBoundingClientRect();
+        const dockReserve = Math.max(64, Math.ceil(appRect.bottom - dockRect.top) + 8);
+        stage.style.paddingBottom = dockReserve + 'px';
+
         const style = getComputedStyle(stage);
         const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
         const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
         const rect = stage.getBoundingClientRect();
-        const availW = Math.max(120, rect.width - padX - 12);
-        const availH = Math.max(80, rect.height - padY - 12);
+        const availW = Math.max(120, rect.width - padX - 4);
+        const availH = Math.max(80, rect.height - padY - 4);
         const text = board.value || board.placeholder;
 
         const measureText = text.endsWith('\n') ? text + ' ' : text;
@@ -486,7 +491,7 @@
         measurer.textContent = measureText;
 
         const minSize = 24;
-        const maxSize = Math.min(Math.floor(availH * 0.72), 260);
+        const maxSize = Math.min(Math.floor(availH * 0.85), 360);
         let low = minSize;
         let high = Math.max(minSize, maxSize);
         let best = minSize;
@@ -505,7 +510,7 @@
         board.style.fontSize = best + 'px';
         measurer.style.fontSize = best + 'px';
 
-        const targetHeight = Math.min(availH, Math.max(measurer.scrollHeight + 8, best * 1.32));
+        const targetHeight = Math.min(availH, Math.max(measurer.scrollHeight + 4, best * 1.24));
         board.style.height = targetHeight + 'px';
       }
 
@@ -681,7 +686,7 @@
       });
 
       if (isIOS) {
-        board.placeholder = '點這裡輸入，或用鍵盤右下角 🎙️ 說話… (v5)';
+        board.placeholder = '點這裡輸入，或用鍵盤右下角 🎙️ 說話… (v6)';
         board.addEventListener('focus', () => {
           btnDone.style.display = 'inline-flex';
           toolbarDock.classList.remove('dimmed');
