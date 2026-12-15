@@ -212,7 +212,7 @@
       <textarea
         id="board"
         rows="1"
-        placeholder="直接開始打字… (v7)"
+        placeholder="直接開始打字… (v8)"
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
@@ -410,12 +410,34 @@
         fitText();
       });
 
-      btnDone.addEventListener('click', () => {
+      // iOS 鍵盤開啟時，按工具列按鈕若等 click 會先觸發 textarea blur 導致鍵盤收起、按鈕移位而要按兩次
+      btnDone.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
         board.blur();
       });
+      btnDone.addEventListener('click', (e) => {
+        if (e.detail === 0) board.blur();
+      });
 
-      btnClear.addEventListener('click', clearBoard);
-      btnUndo.addEventListener('click', undoClear);
+      btnUndo.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        undoClear();
+      });
+      btnUndo.addEventListener('click', (e) => {
+        if (e.detail === 0) undoClear();
+      });
+
+      btnClear.addEventListener('pointerdown', (e) => {
+        if (isEditing) {
+          e.preventDefault();
+          clearBoard();
+        }
+      });
+      btnClear.addEventListener('click', (e) => {
+        if (!isEditing || e.detail === 0) {
+          clearBoard();
+        }
+      });
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !isComposing) {
@@ -435,7 +457,7 @@
 
       // 初始化
       if (isTouch) {
-        board.placeholder = '點這裡輸入，或用鍵盤 🎙️ 說話… (v7)';
+        board.placeholder = '點這裡輸入，或用鍵盤 🎙️ 說話… (v8)';
       }
 
       try {
