@@ -437,7 +437,7 @@
       <textarea
         id="board"
         rows="1"
-        placeholder="直接開始打字… (v9)"
+        placeholder="直接開始打字… (v10)"
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
@@ -542,6 +542,8 @@
       let isEditing = false;
       let isComposing = false;
       let dimTimer = null;
+      let dismissRestoreTimer = null;
+      let ignoreFocusUntil = 0;
       let activeTab = 'common';
       let recentList = loadList(STORAGE_KEYS.recent, []);
       let commonList = loadList(STORAGE_KEYS.common, DEFAULT_COMMON);
@@ -655,6 +657,26 @@
         board.style.height = targetHeight + 'px';
       }
 
+      function dismissKeyboard() {
+        ignoreFocusUntil = Date.now() + 450;
+        clearTimeout(dismissRestoreTimer);
+        // iOS 在注音選字或聽寫剛結束時，單靠 blur() 常關不掉鍵盤，且按鈕消失後會把 click 穿透到下方輸入框重新叫出鍵盤
+        // 暫時設為 readOnly 強制 UIKit 收起鍵盤，並擋掉 300ms 內的穿透點擊
+        board.readOnly = true;
+        board.blur();
+        if (document.activeElement && document.activeElement !== document.body) {
+          try {
+            document.activeElement.blur();
+          } catch {}
+        }
+        isEditing = false;
+        syncToolbar();
+        dismissRestoreTimer = setTimeout(() => {
+          board.readOnly = false;
+          fitText();
+        }, 320);
+      }
+
       function clearBoard() {
         const current = board.value;
         if (!current.trim()) return;
@@ -664,6 +686,7 @@
         try {
           localStorage.removeItem(STORAGE_KEYS.text);
         } catch {}
+        board.readOnly = false;
         board.focus();
         syncToolbar();
         fitText();
@@ -677,9 +700,10 @@
           localStorage.setItem(STORAGE_KEYS.text, board.value);
         } catch {}
         if (isTouch) {
-          board.blur();
+          dismissKeyboard();
+        } else {
+          syncToolbar();
         }
-        syncToolbar();
         fitText();
       }
 
@@ -868,12 +892,17 @@
 
       // 事件綁定
       stage.addEventListener('click', (e) => {
+        if (Date.now() < ignoreFocusUntil) return;
         if (e.target !== board) {
           board.focus();
         }
       });
 
       board.addEventListener('focus', () => {
+        if (Date.now() < ignoreFocusUntil) {
+          board.blur();
+          return;
+        }
         isEditing = true;
         syncToolbar();
         setTimeout(fitText, 60);
@@ -905,17 +934,25 @@
         fitText();
       });
 
-      // iOS 鍵盤開啟時，按工具列按鈕若等 click 會先觸發 textarea blur 導致鍵盤收起、按鈕移位而要按兩次
-      btnDone.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        board.blur();
-      });
+      // iOS 鍵盤開啟時，按「完成」用 touchend/click 搭配 readOnly 強制收鍵盤並防止穿透點回輸入框
+      btnDone.addEventListener(
+        'touchend',
+        (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dismissKeyboard();
+        },
+        { passive: false }
+      );
       btnDone.addEventListener('click', (e) => {
-        if (e.detail === 0) board.blur();
+        e.preventDefault();
+        e.stopPropagation();
+        dismissKeyboard();
       });
 
       btnUndo.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        e.stopPropagation();
         undoClear();
       });
       btnUndo.addEventListener('click', (e) => {
@@ -925,6 +962,7 @@
       btnClear.addEventListener('pointerdown', (e) => {
         if (isEditing) {
           e.preventDefault();
+          e.stopPropagation();
           clearBoard();
         }
       });
@@ -985,7 +1023,7 @@
 
       // 初始化
       if (isTouch) {
-        board.placeholder = '點這裡輸入，或往下滑看常用句… (v9)';
+        board.placeholder = '點這裡輸入，或往下滑看常用句… (v10)';
       }
 
       try {
