@@ -437,7 +437,7 @@
       <textarea
         id="board"
         rows="1"
-        placeholder="直接開始打字… (v10)"
+        placeholder="直接開始打字… (v11)"
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
@@ -484,7 +484,7 @@
         placeholder="新增常用句…"
         autocomplete="off"
       />
-      <button class="btn primary sm" type="submit">新增</button>
+      <button class="btn primary sm" id="btnAddCommon" type="submit">新增</button>
     </form>
 
     <div class="phrase-list" id="phraseList"></div>
@@ -502,14 +502,182 @@
         common: 'bigTextBoard.commonPhrases',
       };
 
-      const DEFAULT_COMMON = [
-        '吃飯了嗎？',
-        '要喝水嗎？',
-        '哪裡不舒服嗎？',
-        '等我一下，馬上好',
-        '好，沒問題',
-        '慢慢來，不要急',
-      ];
+      const APP_VERSION = 'v11';
+
+      const I18N = {
+        'zh-TW': {
+          lang: 'zh-Hant-TW',
+          title: '大字對話板',
+          placeholderDesktop: `直接開始打字… (${APP_VERSION})`,
+          placeholderTouch: `點這裡輸入，或往下滑看常用句… (${APP_VERSION})`,
+          done: '完成',
+          clear: '清除',
+          undo: '復原',
+          common: '常用',
+          recent: '最近',
+          clearRecent: '清空',
+          close: '關閉',
+          add: '新增',
+          addPlaceholder: '新增常用句…',
+          pullKeep: '↓ 繼續往下滑開啟「常用 / 最近」',
+          pullRelease: '↑ 放開開啟「常用 / 最近」',
+          emptyCommon: '還沒有常用句，可在上方輸入新增，或在「最近」裡按 ★ 收藏。',
+          emptyRecent: '還沒有最近紀錄。按「清除」時會自動記住剛才說過的句子。',
+          removeCommon: '移除常用句',
+          pinCommon: '加入常用',
+          unpinCommon: '移出常用',
+          defaultCommon: [
+            '吃飯了嗎？',
+            '要喝水嗎？',
+            '哪裡不舒服嗎？',
+            '等我一下，馬上好',
+            '好，沒問題',
+            '慢慢來，不要急',
+          ],
+        },
+        'zh-CN': {
+          lang: 'zh-Hans-CN',
+          title: '大字对话板',
+          placeholderDesktop: `直接开始打字… (${APP_VERSION})`,
+          placeholderTouch: `点这里输入，或下滑看常用句… (${APP_VERSION})`,
+          done: '完成',
+          clear: '清除',
+          undo: '撤销',
+          common: '常用',
+          recent: '最近',
+          clearRecent: '清空',
+          close: '关闭',
+          add: '添加',
+          addPlaceholder: '添加常用句…',
+          pullKeep: '↓ 继续下滑打开「常用 / 最近」',
+          pullRelease: '↑ 松开打开「常用 / 最近」',
+          emptyCommon: '还没有常用句，可在上方输入添加，或在「最近」里按 ★ 收藏。',
+          emptyRecent: '还没有最近记录。按「清除」时会自动记住刚才说过的句子。',
+          removeCommon: '移除常用句',
+          pinCommon: '加入常用',
+          unpinCommon: '移出常用',
+          defaultCommon: [
+            '吃饭了吗？',
+            '要喝水吗？',
+            '哪里不舒服吗？',
+            '等我一下，马上好',
+            '好，没问题',
+            '慢慢来，别着急',
+          ],
+        },
+        en: {
+          lang: 'en',
+          title: 'Big Text Board',
+          placeholderDesktop: `Start typing… (${APP_VERSION})`,
+          placeholderTouch: `Tap to type, or swipe down for phrases… (${APP_VERSION})`,
+          done: 'Done',
+          clear: 'Clear',
+          undo: 'Undo',
+          common: 'Frequent',
+          recent: 'Recent',
+          clearRecent: 'Clear all',
+          close: 'Close',
+          add: 'Add',
+          addPlaceholder: 'Add a frequent phrase…',
+          pullKeep: '↓ Keep pulling for Frequent / Recent',
+          pullRelease: '↑ Release to open Frequent / Recent',
+          emptyCommon: 'No frequent phrases yet. Add one above or tap ★ in Recent.',
+          emptyRecent: 'No recent messages yet. Cleared messages are saved here automatically.',
+          removeCommon: 'Remove phrase',
+          pinCommon: 'Add to Frequent',
+          unpinCommon: 'Remove from Frequent',
+          defaultCommon: [
+            'Have you eaten?',
+            'Would you like some water?',
+            'Are you feeling okay?',
+            'One moment, please',
+            'Sounds good!',
+            'Take your time, no rush',
+          ],
+        },
+        ja: {
+          lang: 'ja',
+          title: '大字ボード',
+          placeholderDesktop: `そのまま入力… (${APP_VERSION})`,
+          placeholderTouch: `タップして入力、下スワイプで定型文… (${APP_VERSION})`,
+          done: '完了',
+          clear: 'クリア',
+          undo: '元に戻す',
+          common: 'よく使う',
+          recent: '履歴',
+          clearRecent: '全消去',
+          close: '閉じる',
+          add: '追加',
+          addPlaceholder: 'よく使う言葉を追加…',
+          pullKeep: '↓ 下に引いて「よく使う・履歴」を開く',
+          pullRelease: '↑ 離して「よく使う・履歴」を開く',
+          emptyCommon: 'まだ登録がありません。上から追加するか、「履歴」で ★ を押してください。',
+          emptyRecent: 'まだ履歴がありません。「クリア」を押すと自動で保存されます。',
+          removeCommon: '削除',
+          pinCommon: 'よく使うに追加',
+          unpinCommon: 'よく使うから外す',
+          defaultCommon: [
+            'ご飯は食べましたか？',
+            'お水は飲みますか？',
+            'どこか痛いところはありますか？',
+            'ちょっと待ってくださいね',
+            'はい、大丈夫です',
+            'ゆっくりでいいですよ',
+          ],
+        },
+        ko: {
+          lang: 'ko',
+          title: '큰 글씨 대화판',
+          placeholderDesktop: `바로 입력하세요… (${APP_VERSION})`,
+          placeholderTouch: `눌러서 입력하거나 아래로 스와이프… (${APP_VERSION})`,
+          done: '완료',
+          clear: '지우기',
+          undo: '되돌리기',
+          common: '자주 쓰는 말',
+          recent: '최근',
+          clearRecent: '비우기',
+          close: '닫기',
+          add: '추가',
+          addPlaceholder: '자주 쓰는 문장 추가…',
+          pullKeep: '↓ 더 아래로 당겨서 문장 보기',
+          pullRelease: '↑ 놓으면 자주 쓰는 말 / 최근 열기',
+          emptyCommon: '등록된 문장이 없습니다. 위에서 추가하거나 최근에서 ★를 눌러보세요.',
+          emptyRecent: '최근 기록이 없습니다. 지우기를 누르면 자동으로 저장됩니다.',
+          removeCommon: '삭제',
+          pinCommon: '자주 쓰는 말에 추가',
+          unpinCommon: '자주 쓰는 말에서 제거',
+          defaultCommon: [
+            '식사하셨어요?',
+            '물 한 잔 드실래요?',
+            '어디 불편한 데 있으세요?',
+            '잠시만 기다려 주세요',
+            '네, 알겠습니다',
+            '천천히 하세요, 괜찮아요',
+          ],
+        },
+      };
+
+      function detectLocale() {
+        const langs =
+          Array.isArray(navigator.languages) && navigator.languages.length > 0
+            ? navigator.languages
+            : [navigator.language || 'en'];
+        for (const raw of langs) {
+          const code = String(raw || '').toLowerCase();
+          if (code.startsWith('zh')) {
+            if (code.includes('hans') || code.includes('-cn') || code.includes('-sg')) {
+              return 'zh-CN';
+            }
+            return 'zh-TW';
+          }
+          if (code.startsWith('ja')) return 'ja';
+          if (code.startsWith('ko')) return 'ko';
+          if (code.startsWith('en')) return 'en';
+        }
+        return 'en';
+      }
+
+      const t = I18N[detectLocale()];
 
       const app = document.getElementById('app');
       const stage = document.getElementById('stage');
@@ -532,6 +700,7 @@
       const btnCloseSheet = document.getElementById('btnCloseSheet');
       const addCommonForm = document.getElementById('addCommonForm');
       const addCommonInput = document.getElementById('addCommonInput');
+      const btnAddCommon = document.getElementById('btnAddCommon');
       const phraseList = document.getElementById('phraseList');
 
       const isTouch =
@@ -546,7 +715,7 @@
       let ignoreFocusUntil = 0;
       let activeTab = 'common';
       let recentList = loadList(STORAGE_KEYS.recent, []);
-      let commonList = loadList(STORAGE_KEYS.common, DEFAULT_COMMON);
+      let commonList = loadList(STORAGE_KEYS.common, t.defaultCommon);
 
       function loadList(key, fallback) {
         try {
@@ -740,9 +909,7 @@
         if (list.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'sheet-empty';
-          empty.textContent = isCommon
-            ? '還沒有常用句，可在上方輸入新增，或在「最近」裡按 ★ 收藏。'
-            : '還沒有最近紀錄。按「清除」時會自動記住剛才說過的句子。';
+          empty.textContent = isCommon ? t.emptyCommon : t.emptyRecent;
           phraseList.appendChild(empty);
           return;
         }
@@ -762,12 +929,12 @@
           actionBtn.className = 'icon-btn';
           if (isCommon) {
             actionBtn.textContent = '✕';
-            actionBtn.title = '移除常用句';
+            actionBtn.title = t.removeCommon;
             actionBtn.addEventListener('click', () => toggleCommonPhrase(item));
           } else {
             const pinned = commonList.includes(item);
             actionBtn.textContent = pinned ? '★' : '☆';
-            actionBtn.title = pinned ? '移出常用' : '加入常用';
+            actionBtn.title = pinned ? t.unpinCommon : t.pinCommon;
             actionBtn.classList.toggle('pinned', pinned);
             actionBtn.addEventListener('click', () => toggleCommonPhrase(item));
           }
@@ -843,9 +1010,7 @@
             e.preventDefault();
             pullHint.classList.add('active');
             pullTriggered = dy >= 58;
-            pullHint.textContent = pullTriggered
-              ? '↑ 放開開啟「常用 / 最近」'
-              : '↓ 繼續往下滑開啟「常用 / 最近」';
+            pullHint.textContent = pullTriggered ? t.pullRelease : t.pullKeep;
           }
         },
         { passive: false }
@@ -1021,10 +1186,20 @@
         window.visualViewport.addEventListener('scroll', syncViewportHeight);
       }
 
-      // 初始化
-      if (isTouch) {
-        board.placeholder = '點這裡輸入，或往下滑看常用句… (v10)';
-      }
+      // 套用語系文案
+      document.documentElement.lang = t.lang;
+      document.title = t.title;
+      board.placeholder = isTouch ? t.placeholderTouch : t.placeholderDesktop;
+      btnDone.textContent = t.done;
+      btnClear.textContent = t.clear;
+      btnUndo.textContent = t.undo;
+      tabCommon.textContent = t.common;
+      tabRecent.textContent = t.recent;
+      btnClearRecent.textContent = t.clearRecent;
+      btnCloseSheet.textContent = t.close;
+      btnAddCommon.textContent = t.add;
+      addCommonInput.placeholder = t.addPlaceholder;
+      pullHint.textContent = t.pullRelease;
 
       try {
         const savedText = localStorage.getItem(STORAGE_KEYS.text);
