@@ -82,3 +82,12 @@ Speaking face-to-face with seniors, people who are hard of hearing, or anyone in
 ### 모바일 전체 화면 사용 팁
 - **iPhone (Safari)**: [https://peterkuo.github.io/big-text-board/](https://peterkuo.github.io/big-text-board/) 를 열고 **공유 → 홈 화면에 추가**를 누르면 주소창 없는 전체 화면 앱처럼 쓸 수 있습니다. 기본 키보드 마이크(🎙️)로 말한 뒤 **완료**를 누르면 화면 가득 확대됩니다.
 - **Android (Chrome)**: [https://peterkuo.github.io/big-text-board/](https://peterkuo.github.io/big-text-board/) 를 열고 오른쪽 위 메뉴 `⋮` → **홈 화면에 추가 / 앱 설치**를 누르면 전체 화면으로 실행됩니다. Gboard 등 기본 키보드 음성 입력(🎙️) 후 **완료**를 눌러 크게 보여주세요.
+
+---
+
+## Open Source, Remix & AI-Friendly · 歡迎魔改
+
+- **License**: [MIT License](./LICENSE) — 歡迎自由 Fork、修改、部署成自己的版本，無任何商業或非商業限制。
+- **AI Agent Handoff**: 專案根目錄附有 [AGENTS.md](./AGENTS.md)，完整整理了單檔架構、狀態圖、iPhone/Android 實戰避坑紀錄（鍵盤穿透點擊、手勢防下拉重整等）與客製化入口。直接把這個 repo 丟給任何 AI Coding Agent 就能無痛接手魔改！
+- **Customizing for Your Fork**: 若自行部署，記得將 `index.html`（及各語系落地頁）底部的 GoatCounter 統計碼換成你自己的或直接刪除。
+
