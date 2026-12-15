@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="vi" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#121212" />
+  <title>Bảng Chữ Lớn — Công cụ hiển thị chữ siêu lớn toàn màn hình cho người cao tuổi</title>
+  <meta name="description" content="Miễn phí, không cần cài đặt. Tự động phóng chữ lớn tối đa, giao diện tối dịu mắt, vuốt xuống xem câu thường dùng và hỗ trợ toàn màn hình trên iPhone &amp; Android." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Bảng Chữ Lớn — Công cụ hiển thị chữ siêu lớn toàn màn hình cho người cao tuổi" />
+  <meta property="og:description" content="Miễn phí, không cần cài đặt. Tự động phóng chữ lớn tối đa, giao diện tối dịu mắt, vuốt xuống xem câu thường dùng và hỗ trợ toàn màn hình trên iPhone &amp; Android." />
+  <meta property="og:url" content="https://peterkuo.github.io/big-text-board/vi/" />
+  <link rel="canonical" href="https://peterkuo.github.io/big-text-board/vi/" />
+  <link rel="alternate" hreflang="x-default" href="https://peterkuo.github.io/big-text-board/" />
+  <link rel="alternate" hreflang="zh-Hant" href="https://peterkuo.github.io/big-text-board/zh-tw/" />
+  <link rel="alternate" hreflang="zh-Hans" href="https://peterkuo.github.io/big-text-board/zh-cn/" />
+  <link rel="alternate" hreflang="en" href="https://peterkuo.github.io/big-text-board/en/" />
+  <link rel="alternate" hreflang="ja" href="https://peterkuo.github.io/big-text-board/ja/" />
+  <link rel="alternate" hreflang="ko" href="https://peterkuo.github.io/big-text-board/ko/" />
+  <link rel="alternate" hreflang="es" href="https://peterkuo.github.io/big-text-board/es/" />
+  <link rel="alternate" hreflang="pt" href="https://peterkuo.github.io/big-text-board/pt/" />
+  <link rel="alternate" hreflang="id" href="https://peterkuo.github.io/big-text-board/id/" />
+  <link rel="alternate" hreflang="vi" href="https://peterkuo.github.io/big-text-board/vi/" />
+  <link rel="alternate" hreflang="de" href="https://peterkuo.github.io/big-text-board/de/" />
+  <link rel="alternate" hreflang="fr" href="https://peterkuo.github.io/big-text-board/fr/" />
+  <link rel="alternate" hreflang="it" href="https://peterkuo.github.io/big-text-board/it/" />
+  <link rel="alternate" hreflang="tr" href="https://peterkuo.github.io/big-text-board/tr/" />
+  <link rel="alternate" hreflang="ru" href="https://peterkuo.github.io/big-text-board/ru/" />
+  <link rel="alternate" hreflang="ar" href="https://peterkuo.github.io/big-text-board/ar/" />
+  <link rel="alternate" hreflang="hi" href="https://peterkuo.github.io/big-text-board/hi/" />
+  <link rel="alternate" hreflang="th" href="https://peterkuo.github.io/big-text-board/th/" />
+  <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Bảng Chữ Lớn","description":"Miễn phí, không cần cài đặt. Tự động phóng chữ lớn tối đa, giao diện tối dịu mắt, vuốt xuống xem câu thường dùng và hỗ trợ toàn màn hình trên iPhone & Android.","url":"https://peterkuo.github.io/big-text-board/vi/","applicationCategory":"UtilitiesApplication","operatingSystem":"iOS, Android, Web","inLanguage":"vi","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+  <style>
+    :root {
+      --bg: #121212;
+      --card: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.12);
+      --fg: #e5e5e7;
+      --muted: rgba(229, 229, 231, 0.72);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+      line-height: 1.65;
+      padding: max(28px, env(safe-area-inset-top)) 20px max(36px, env(safe-area-inset-bottom));
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: clamp(34px, 7vw, 56px);
+      line-height: 1.15;
+      margin: 0 0 14px;
+      letter-spacing: -0.01em;
+    }
+    .subtitle {
+      font-size: clamp(17px, 2.5vw, 21px);
+      color: var(--muted);
+      margin: 0 0 28px;
+    }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 15px 28px;
+      border-radius: 999px;
+      background: #e5e5e7;
+      color: #121212;
+      font-size: 18px;
+      font-weight: 800;
+      text-decoration: none;
+      margin-bottom: 34px;
+    }
+    .cta:hover { background: #ffffff; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+    h2 {
+      font-size: 20px;
+      margin: 0 0 12px;
+    }
+    ul {
+      margin: 0;
+      padding-inline-start: 20px;
+      color: var(--muted);
+    }
+    li { margin-bottom: 8px; }
+    p { margin: 0; color: var(--muted); }
+    footer {
+      max-width: 720px;
+      margin: 28px auto 0;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    .lang-title {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .langs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 14px;
+    }
+    .langs a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .langs a:hover { color: var(--fg); text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Bảng Chữ Lớn</h1>
+    <p class="subtitle">Công cụ hiển thị chữ siêu lớn toàn màn hình tối giản, giúp giao tiếp trực tiếp dễ dàng với người lớn tuổi, người khiếm thính hoặc ở nơi ồn ào.</p>
+    <a class="cta" href="../?lang=vi">Mở Bảng Chữ Lớn</a>
+
+    <section>
+      <h2>Tính năng nổi bật</h2>
+      <ul>
+        <li>Tự động phóng chữ siêu lớn vừa khít màn hình mà không bị cắt chữ.</li>
+        <li>Giao diện tối giản: không nút thừa khi trống, nút Xong thu bàn phím ngay lập tức.</li>
+        <li>Vuốt xuống từ giữa màn hình để mở nhanh Câu thường dùng và Lịch sử gần đây.</li>
+        <li>Nền tối dịu mắt và lưu trữ hoàn toàn cục bộ trên thiết bị.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Toàn màn hình trên iPhone &amp; Android</h2>
+      <p>Trên iPhone Safari chọn Chia sẻ → Thêm vào Màn hình chính; trên Android Chrome chọn Menu → Thêm vào Màn hình chính / Cài đặt ứng dụng.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="lang-title">Ngôn ngữ khác</div>
+    <nav class="langs" aria-label="Languages">
+        <a href="../zh-tw/" hreflang="zh-Hant">繁體中文</a>
+        <a href="../zh-cn/" hreflang="zh-Hans">简体中文</a>
+        <a href="../en/" hreflang="en">English</a>
+        <a href="../ja/" hreflang="ja">日本語</a>
+        <a href="../ko/" hreflang="ko">한국어</a>
+        <a href="../es/" hreflang="es">Español</a>
+        <a href="../pt/" hreflang="pt">Português</a>
+        <a href="../id/" hreflang="id">Bahasa Indonesia</a>
+        <a href="../vi/" hreflang="vi">Tiếng Việt</a>
+        <a href="../de/" hreflang="de">Deutsch</a>
+        <a href="../fr/" hreflang="fr">Français</a>
+        <a href="../it/" hreflang="it">Italiano</a>
+        <a href="../tr/" hreflang="tr">Türkçe</a>
+        <a href="../ru/" hreflang="ru">Русский</a>
+        <a href="../ar/" hreflang="ar">العربية</a>
+        <a href="../hi/" hreflang="hi">हिन्दी</a>
+        <a href="../th/" hreflang="th">ไทย</a>
+    </nav>
+  </footer>
+
+  <script data-goatcounter="https://big-text-board.goatcounter.com/count"
+          async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -8,9 +8,33 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="大字對話板" />
   <meta name="theme-color" content="#121212" />
+  <meta name="description" content="Minimalist full-screen giant text board for face-to-face communication with seniors and the hard of hearing. Auto-fit giant text, 17 languages, works offline on iPhone & Android." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Big Text Board · 大字對話板" />
+  <meta property="og:description" content="Minimalist full-screen giant text board for face-to-face communication with seniors and the hard of hearing." />
+  <meta property="og:url" content="https://peterkuo.github.io/big-text-board/" />
+  <link rel="canonical" href="https://peterkuo.github.io/big-text-board/" />
+  <link rel="alternate" hreflang="x-default" href="https://peterkuo.github.io/big-text-board/" />
+  <link rel="alternate" hreflang="zh-Hant" href="https://peterkuo.github.io/big-text-board/zh-tw/" />
+  <link rel="alternate" hreflang="zh-Hans" href="https://peterkuo.github.io/big-text-board/zh-cn/" />
+  <link rel="alternate" hreflang="en" href="https://peterkuo.github.io/big-text-board/en/" />
+  <link rel="alternate" hreflang="ja" href="https://peterkuo.github.io/big-text-board/ja/" />
+  <link rel="alternate" hreflang="ko" href="https://peterkuo.github.io/big-text-board/ko/" />
+  <link rel="alternate" hreflang="es" href="https://peterkuo.github.io/big-text-board/es/" />
+  <link rel="alternate" hreflang="pt" href="https://peterkuo.github.io/big-text-board/pt/" />
+  <link rel="alternate" hreflang="id" href="https://peterkuo.github.io/big-text-board/id/" />
+  <link rel="alternate" hreflang="vi" href="https://peterkuo.github.io/big-text-board/vi/" />
+  <link rel="alternate" hreflang="de" href="https://peterkuo.github.io/big-text-board/de/" />
+  <link rel="alternate" hreflang="fr" href="https://peterkuo.github.io/big-text-board/fr/" />
+  <link rel="alternate" hreflang="it" href="https://peterkuo.github.io/big-text-board/it/" />
+  <link rel="alternate" hreflang="tr" href="https://peterkuo.github.io/big-text-board/tr/" />
+  <link rel="alternate" hreflang="ru" href="https://peterkuo.github.io/big-text-board/ru/" />
+  <link rel="alternate" hreflang="ar" href="https://peterkuo.github.io/big-text-board/ar/" />
+  <link rel="alternate" hreflang="hi" href="https://peterkuo.github.io/big-text-board/hi/" />
+  <link rel="alternate" hreflang="th" href="https://peterkuo.github.io/big-text-board/th/" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <title>大字對話板</title>
+  <title>大字對話板 · Big Text Board</title>
   <style>
     :root {
       /* iPhone Safari 閱讀器深色模式（黑底灰白字） */
@@ -439,7 +463,7 @@
       <textarea
         id="board"
         rows="1"
-        placeholder="直接開始打字… (v14)"
+        placeholder="直接開始打字… (v15)"
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
@@ -504,7 +528,7 @@
         common: 'bigTextBoard.commonPhrases',
       };
 
-      const APP_VERSION = 'v14';
+      const APP_VERSION = 'v15';
 
       const I18N = {
         'zh-TW': {
@@ -1025,23 +1049,36 @@
         'de', 'fr', 'it', 'tr', 'ru', 'ar', 'hi', 'th',
       ];
 
+      function normalizeLocale(raw) {
+        const code = String(raw || '').trim().toLowerCase().replace('_', '-');
+        if (!code) return null;
+        if (code.startsWith('zh')) {
+          if (code.includes('hans') || code.includes('-cn') || code.includes('-sg')) {
+            return 'zh-CN';
+          }
+          return 'zh-TW';
+        }
+        const base = code.split('-')[0];
+        if (SUPPORTED_BASES.includes(base)) {
+          return base;
+        }
+        return null;
+      }
+
       function detectLocale() {
+        try {
+          const param = new URLSearchParams(window.location.search).get('lang');
+          const fromParam = normalizeLocale(param);
+          if (fromParam) return fromParam;
+        } catch {}
+
         const langs =
           Array.isArray(navigator.languages) && navigator.languages.length > 0
             ? navigator.languages
             : [navigator.language || 'en'];
         for (const raw of langs) {
-          const code = String(raw || '').toLowerCase();
-          if (code.startsWith('zh')) {
-            if (code.includes('hans') || code.includes('-cn') || code.includes('-sg')) {
-              return 'zh-CN';
-            }
-            return 'zh-TW';
-          }
-          const base = code.split('-')[0];
-          if (SUPPORTED_BASES.includes(base)) {
-            return base;
-          }
+          const matched = normalizeLocale(raw);
+          if (matched) return matched;
         }
         return 'en';
       }
