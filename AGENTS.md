@@ -35,19 +35,16 @@ Core principles:
 stateDiagram-v2
     [*] --> Empty: Blank screen (0 buttons)
     Empty --> Editing: Tap screen (keyboard opens)
-    Editing --> Display: Tap "Done" (keyboard closes, giant full-screen text)
+    Editing --> Display: Tap "Done" or close keyboard (giant full-screen text)
     Display --> Editing: Tap text area to edit
-    Display --> Cleared: Tap "Clear" (archives to Recent, opens keyboard)
-    Editing --> Cleared: Tap "Clear" (clears immediately, keeps keyboard open)
-    Cleared --> Editing: Start typing or native keyboard dictation
-    Cleared --> Display: Tap "Undo" (restores last cleared text)
+    Display --> Empty: Tap "Clear" (archives to Recent, opens keyboard)
+    Editing --> Empty: Tap "Clear" (clears immediately, keeps keyboard open)
 ```
 
-- **Mid-screen swipe-down gesture** (10%–88% of viewport height when `board.scrollTop <= 0`) opens the **Frequent / Recent** phrases sheet without adding any toolbar buttons.
+- **Mid-screen swipe-down gesture** (10%–88% of viewport height when `board.scrollTop <= 0`) opens the **Frequent / Recent** phrases sheet without adding any toolbar buttons (every cleared message is archived into Recent automatically).
 - **Toolbar visibility rules (`syncToolbar`)**:
-  - `btnDone` (`完成`): visible only on touch devices while `isEditing === true`.
+  - `btnDone` (`完成`): visible only on touch devices while `isEditing === true` AND `isKeyboardOpen === true` (tracked via `visualViewport.height` so it never lingers when iOS skips `blur`).
   - `btnClear` (`清除`): visible only when `board.value.trim().length > 0` (auto-dims after 2.4s in Display mode).
-  - `btnUndo` (`復原`): visible only when board is empty and `lastClearedText` is non-empty; disappears on first character typed.
 
 ---
 
@@ -61,7 +58,7 @@ These behaviors were battle-tested on real iPhone Safari & Android Chrome device
 2. **Keep `dismissKeyboard()` for the `Done` button on iOS.**
    - On iOS Safari, calling only `board.blur()` often fails to dismiss the keyboard during active IME/dictation, and hiding `btnDone` on `pointerdown` causes a ghost `click` to fall through to `#board` underneath and immediately re-open the keyboard.
    - `dismissKeyboard()` temporarily sets `board.readOnly = true`, blurs `board`, and enforces an `ignoreFocusUntil` (450ms) guard before restoring `readOnly = false` (320ms).
-3. **Keep `pointerdown` + `e.preventDefault()` on `btnUndo` and `btnClear` (while editing).**
+3. **Keep `pointerdown` + `e.preventDefault()` on `btnClear` (while editing).**
    - Waiting for `click` while the iOS keyboard is open triggers `blur` first, shifting the toolbar down before `click` completes and forcing the user to tap twice.
 4. **Keep `overscroll-behavior-y: none` + `{ passive: false }` `touchmove` interception.**
    - Prevents Safari/Chrome pull-to-refresh from colliding with the mid-screen swipe-down phrases gesture.
