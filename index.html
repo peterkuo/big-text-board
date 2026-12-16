@@ -463,7 +463,7 @@
       <textarea
         id="board"
         rows="1"
-        placeholder="直接開始打字… (v15)"
+        placeholder="直接開始打字… (v16)"
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
@@ -528,7 +528,7 @@
         common: 'bigTextBoard.commonPhrases',
       };
 
-      const APP_VERSION = 'v15';
+      const APP_VERSION = 'v16';
 
       const I18N = {
         'zh-TW': {
@@ -1115,6 +1115,11 @@
 
       let lastClearedText = '';
       let isEditing = false;
+      let isKeyboardOpen = false;
+      let lastViewportWidth = window.innerWidth;
+      let maxViewportHeight = window.visualViewport
+        ? window.visualViewport.height
+        : window.innerHeight;
       let isComposing = false;
       let dimTimer = null;
       let dismissRestoreTimer = null;
@@ -1161,7 +1166,8 @@
 
       function syncToolbar() {
         const hasText = board.value.trim().length > 0;
-        const showDone = isTouch && isEditing;
+        // 「完成」唯一用意是收起開啟中的虛擬鍵盤；鍵盤實際沒開時絕不顯示
+        const showDone = isTouch && isEditing && (window.visualViewport ? isKeyboardOpen : true);
         const showClear = hasText;
         const showUndo = !hasText && lastClearedText.length > 0;
 
@@ -1369,8 +1375,29 @@
 
       function syncViewportHeight() {
         if (window.visualViewport) {
-          app.style.height = window.visualViewport.height + 'px';
+          const vw = window.visualViewport.width;
+          const vh = window.visualViewport.height;
+          app.style.height = vh + 'px';
           app.style.top = window.visualViewport.offsetTop + 'px';
+
+          if (Math.abs(vw - lastViewportWidth) > 50) {
+            lastViewportWidth = vw;
+            maxViewportHeight = vh;
+          } else if (vh > maxViewportHeight) {
+            maxViewportHeight = vh;
+          }
+
+          const keyboardShrink = Math.max(window.innerHeight - vh, maxViewportHeight - vh);
+          const nextKeyboardOpen = isTouch && keyboardShrink > 110;
+          if (nextKeyboardOpen !== isKeyboardOpen) {
+            isKeyboardOpen = nextKeyboardOpen;
+            if (!isKeyboardOpen && isEditing) {
+              // iOS 手動收起鍵盤時有時不觸發 textarea blur，透過視窗高度恢復自動切回 Display 狀態
+              isEditing = false;
+              board.blur();
+            }
+            syncToolbar();
+          }
         }
         fitText();
       }
