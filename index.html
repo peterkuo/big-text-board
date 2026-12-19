@@ -482,7 +482,7 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
       <textarea
         id="board"
         rows="1"
-        placeholder="直接開始打字… (v024)"
+        placeholder="直接開始打字… (v025)"
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
@@ -536,7 +536,7 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
   <div id="measurer" aria-hidden="true"></div>
 
   <script>
-    const APP_VERSION = 'v024';
+    const APP_VERSION = 'v025';
     (() => {
       const STORAGE_KEYS = {
         text: 'bigTextBoard.currentText',
@@ -1705,14 +1705,59 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
     })();
   </script>
   <script>
-  // Never load analytics from a downloaded file or a local preview.
-  if (location.origin === 'https://peterkuo.github.io' && location.pathname.startsWith('/big-text-board/') && navigator.onLine) {
-    const analytics = document.createElement('script');
-    analytics.setAttribute('data-goatcounter', 'https://taione.goatcounter.com/count');
-    analytics.async = true;
-    analytics.src = 'https://gc.zgo.at/count.js';
-    document.body.appendChild(analytics);
-  }
+  // Count public page visits only. Keep URL parameters and application data private.
+  (() => {
+    const path = '/big-text-board/';
+    if (typeof window === 'undefined' || location.origin !== 'https://peterkuo.github.io' ||
+        (location.pathname !== path && location.pathname !== path + 'index.html') ||
+        window.top !== window.self || !navigator.onLine) return;
+
+    function countVisit() {
+      if (document.visibilityState !== 'visible' || document.prerendering) return;
+      document.removeEventListener('visibilitychange', countVisit);
+      if (!navigator.onLine) return;
+      const endpoint = 'https://taione.goatcounter.com/count?p=' + path +
+        '&t=big-text-board&rnd=' + Math.random().toString(36).slice(2);
+      fetch(endpoint, {
+        mode: 'no-cors', credentials: 'omit', referrerPolicy: 'origin',
+        cache: 'no-store'
+      }).catch(() => {}); // A blocked counter must not affect the tool.
+    }
+    document.addEventListener('visibilitychange', countVisit);
+    countVisit();
+  })();
+  // End page count.
+
+  (() => {
+    if (typeof window === 'undefined' || location.origin !== 'https://peterkuo.github.io' ||
+        !['/big-text-board/', '/big-text-board/index.html'].includes(location.pathname)) return;
+    const labels = {
+      en: 'Online page views only', 'zh-TW': '只統計線上頁面瀏覽', 'zh-CN': '仅统计在线页面浏览',
+      ja: 'オンラインのページ閲覧のみ', ko: '온라인 페이지 조회만 집계',
+      es: 'Solo visitas en línea', pt: 'Apenas visitas online', fr: 'Consultations en ligne uniquement',
+      de: 'Nur Online-Seitenaufrufe', it: 'Solo visualizzazioni online', ru: 'Только просмотры онлайн',
+      tr: 'Yalnızca çevrimiçi sayfa görüntülemeleri', ar: 'مشاهدات الصفحة عبر الإنترنت فقط',
+      hi: 'केवल ऑनलाइन पेज व्यू', bn: 'শুধু অনলাইন পৃষ্ঠা দর্শন',
+      id: 'Hanya kunjungan halaman daring', vi: 'Chỉ đếm lượt xem trực tuyến', th: 'นับเฉพาะการเข้าชมหน้าออนไลน์'
+    };
+    function notice() {
+      const status = document.getElementById('updateStatus');
+      if (!status) return;
+      const note = document.createElement('small');
+      note.dir = 'auto';
+      note.style.display = 'block';
+      note.style.overflowWrap = 'anywhere';
+      function translate() {
+        const lang = document.documentElement.lang.replace(/^zh-Hant.*$/, 'zh-TW').replace(/^zh-Hans.*$/, 'zh-CN');
+        note.textContent = (labels[lang] || labels.en) + ' · GoatCounter';
+      }
+      translate();
+      status.after(note);
+      new MutationObserver(translate).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', notice, {once:true});
+    else notice();
+  })();
   </script>
 <dialog id="appGuide" aria-labelledby="appVersion"><button type="button" id="closeGuide" aria-label="Close">×</button><div class="app-release"><b id="appVersion"></b> <button type="button" id="update" hidden>Check for updates and install</button><div id="updateStatus" role="status"></div></div></dialog>
 <script>

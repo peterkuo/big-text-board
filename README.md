@@ -6,7 +6,7 @@ Run `node --test tests/version.test.mjs` to check the version label and manual c
 
 Browser tabs check for a newer release each time you open or reload the page. Installed apps keep a separate cached version. Use **? → Check for updates and install** inside the installed app to upgrade it. The new version takes effect on the next launch. Clearing site data removes the installed copy. Save the offline HTML first to keep this version. Saved files never update themselves.
 
-> 打開即用的極簡全螢幕大字溝通工具——專為與長輩、聽障者面對面溝通，或在吵雜環境中快速傳達訊息而設計。  
+> 打開即用的極簡全螢幕大字溝通工具——專為與長輩、聽障者面對面溝通，或在吵雜環境中快速傳達訊息而設計。
 > A minimalist, full-screen giant-text communication board — built for face-to-face conversations with seniors, the hard of hearing, or in noisy places.
 
 **👉 立即使用 / Try it now:** https://peterkuo.github.io/big-text-board/
@@ -15,10 +15,14 @@ Browser tabs check for a newer release each time you open or reload the page. In
 
 ---
 
+## Page views
+
+On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) counts online page visits under the fixed path `/big-text-board/`. The request uses a fixed title and a random cache buster. It excludes URL parameters, fragments, user input and actions. Local previews, offline launches and downloaded files skip counting.
+
 ## 繁體中文
 
 ### 為什麼做這個工具？
-跟長輩或聽力退化的家人面對面說話時，常常得扯著嗓子重複好幾遍；打開備忘錄打字，字又太小、介面太雜亂。  
+跟長輩或聽力退化的家人面對面說話時，常常得扯著嗓子重複好幾遍；打開備忘錄打字，字又太小、介面太雜亂。
 **大字對話板**把整個手機或電腦螢幕變成一塊純粹的超大字顯示板——免安裝、免註冊、單一網址打開即自動對應你的語言，讓溝通回到最輕鬆自然的狀態。
 
 ### 功能特色
@@ -37,7 +41,7 @@ Browser tabs check for a newer release each time you open or reload the page. In
 ## English
 
 ### Why Big Text Board?
-Speaking face-to-face with seniors, people who are hard of hearing, or anyone in a loud room shouldn't require shouting or squinting at tiny notes.  
+Speaking face-to-face with seniors, people who are hard of hearing, or anyone in a loud room shouldn't require shouting or squinting at tiny notes.
 **Big Text Board** turns any phone, tablet, or laptop screen into a distraction-free, full-screen giant text display — no app store download, no sign-up, one link that automatically adapts to your language.
 
 ### Highlights
@@ -56,7 +60,7 @@ Speaking face-to-face with seniors, people who are hard of hearing, or anyone in
 ## 日本語
 
 ### Big Text Board（大字對話板）とは？
-ご高齢のご家族や耳の聞こえにくい方との対面コミュニケーション、または騒がしい場所でのやり取りのために作られた、超シンプルな全画面デカ文字ボードです。  
+ご高齢のご家族や耳の聞こえにくい方との対面コミュニケーション、または騒がしい場所でのやり取りのために作られた、超シンプルな全画面デカ文字ボードです。
 アプリインストール不要・登録不要で、URL を開くだけで端末の言語に合わせて自動で表示されます。
 
 ### 主な特徴
@@ -75,7 +79,7 @@ Speaking face-to-face with seniors, people who are hard of hearing, or anyone in
 ## 한국어
 
 ### Big Text Board란?
-어르신이나 청력이 약한 분과 마주 보고 대화할 때, 또는 시끄러운 공간에서 메시지를 빠르게 전달할 때 쓰는 초간단 전체 화면 큰 글씨 소통판입니다.  
+어르신이나 청력이 약한 분과 마주 보고 대화할 때, 또는 시끄러운 공간에서 메시지를 빠르게 전달할 때 쓰는 초간단 전체 화면 큰 글씨 소통판입니다.
 설치나 로그인 없이 링크만 열면 브라우저 언어에 맞춰 자동으로 표시됩니다.
 
 ### 주요 기능
