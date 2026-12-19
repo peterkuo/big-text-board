@@ -482,7 +482,7 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
       <textarea
         id="board"
         rows="1"
-        placeholder="直接開始打字… (v023)"
+        placeholder="直接開始打字… (v024)"
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
@@ -536,7 +536,7 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
   <div id="measurer" aria-hidden="true"></div>
 
   <script>
-    const APP_VERSION = 'v023';
+    const APP_VERSION = 'v024';
     (() => {
       const STORAGE_KEYS = {
         text: 'bigTextBoard.currentText',
@@ -1719,24 +1719,24 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
 // Keep the current session intact. New files take effect on the next launch.
 (() => {
   const labels = {
-  "en": ["Help", "Check for updates and install", "Checking…", "Already up to date.", "Update saved. It will apply next time you open the app.", "Update failed. Try again when online."],
-  "zh-TW": ["使用說明", "檢查更新並安裝", "檢查中…", "已是最新版。", "新版已下載，下次開啟時生效。", "更新失敗，請確認連線後再試。"],
-  "zh-CN": ["使用说明", "检查更新并安装", "检查中…", "已是最新版。", "新版已下载，下次打开时生效。", "更新失败，请检查网络后重试。"],
-  "ja": ["使い方", "更新を確認してインストール", "確認中…", "最新のバージョンです。", "次回起動時に新しいバージョンが適用されます。", "更新できませんでした。接続を確認して再試行してください。"],
-  "ko": ["도움말", "업데이트 확인 및 설치", "확인 중…", "최신 버전입니다.", "새 버전은 다음에 열 때 적용됩니다.", "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."],
-  "es": ["Ayuda", "Buscar e instalar actualizaciones", "Buscando…", "Ya tienes la última versión.", "La actualización se aplicará la próxima vez que abras la aplicación.", "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."],
-  "pt": ["Ajuda", "Verificar e instalar atualizações", "Verificando…", "Você já tem a versão mais recente.", "A nova versão será aplicada na próxima vez que abrir o app.", "Falha ao atualizar. Confira a conexão e tente novamente."],
-  "fr": ["Aide", "Rechercher et installer les mises à jour", "Vérification…", "La version est à jour.", "La mise à jour s’appliquera à la prochaine ouverture.", "Échec de la mise à jour. Vérifiez la connexion et réessayez."],
-  "de": ["Hilfe", "Updates suchen und installieren", "Suche läuft…", "Die Version ist aktuell.", "Das Update wird beim nächsten Öffnen wirksam.", "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."],
-  "it": ["Guida", "Cerca e installa aggiornamenti", "Verifica in corso…", "Hai già la versione più recente.", "L’aggiornamento sarà applicato alla prossima apertura.", "Aggiornamento non riuscito. Verifica la connessione e riprova."],
-  "ru": ["Справка", "Проверить и установить обновления", "Проверка…", "У вас последняя версия.", "Новая версия будет доступна при следующем запуске.", "Не удалось обновить. Проверьте подключение и повторите попытку."],
-  "tr": ["Yardım", "Güncellemeleri denetle ve yükle", "Kontrol ediliyor…", "Sürüm güncel.", "Güncelleme bir sonraki açılışta uygulanacak.", "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."],
-  "ar": ["المساعدة", "التحقق من التحديثات وتثبيتها", "جارٍ التحقّق…", "لديك أحدث إصدار.", "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.", "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."],
-  "hi": ["सहायता", "अपडेट देखें और इंस्टॉल करें", "जाँच जारी है…", "आपके पास नवीनतम संस्करण है।", "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।", "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"],
-  "bn": ["সহায়তা", "আপডেট খুঁজুন ও ইনস্টল করুন", "যাচাই চলছে…", "আপনার কাছে সর্বশেষ সংস্করণ আছে।", "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।", "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"],
-  "id": ["Bantuan", "Periksa dan instal pembaruan", "Memeriksa…", "Versi sudah terbaru.", "Pembaruan akan diterapkan saat aplikasi dibuka kembali.", "Pembaruan gagal. Periksa koneksi dan coba lagi."],
-  "vi": ["Hướng dẫn", "Kiểm tra và cài đặt bản cập nhật", "Đang kiểm tra…", "Bạn đang dùng phiên bản mới nhất.", "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.", "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."],
-  "th": ["วิธีใช้", "ตรวจสอบและติดตั้งการอัปเดต", "กำลังตรวจสอบ…", "คุณใช้เวอร์ชันล่าสุดแล้ว", "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป", "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"]
+  "en": ["Help","Check for updates and install","Checking…","Already up to date.","Update saved. It will apply next time you open the app.","Update failed. Try again when online.","Your browser checks for updates when you open this page.","Use the button above to update this installed app.","The HTML file never updates itself, even online. Download it again for a newer version."],
+  "zh-TW": ["使用說明","檢查更新並安裝","檢查中…","已是最新版。","新版已下載，下次開啟時生效。","更新失敗，請確認連線後再試。","瀏覽器每次開啟都會自動查版，有新版就更新。","安裝版保留目前版本。按上方按鈕才會檢查並安裝新版。","離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。"],
+  "zh-CN": ["使用说明","检查更新并安装","检查中…","已是最新版。","新版已下载，下次打开时生效。","更新失败，请检查网络后重试。","浏览器每次打开时自动检查并更新。","安装版仅在你按上方按钮时更新。","离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。"],
+  "ja": ["使い方","更新を確認してインストール","確認中…","最新のバージョンです。","次回起動時に新しいバージョンが適用されます。","更新できませんでした。接続を確認して再試行してください。","ブラウザでは開くたびに更新を確認します。","インストール版は上のボタンで更新します。","HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。"],
+  "ko": ["도움말","업데이트 확인 및 설치","확인 중…","최신 버전입니다.","새 버전은 다음에 열 때 적용됩니다.","업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.","브라우저에서는 열 때마다 업데이트를 확인합니다.","설치한 앱은 위 버튼을 눌러 업데이트하세요.","HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요."],
+  "es": ["Ayuda","Buscar e instalar actualizaciones","Buscando…","Ya tienes la última versión.","La actualización se aplicará la próxima vez que abras la aplicación.","No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.","El navegador busca actualizaciones al abrir la página.","Usa el botón de arriba para actualizar la aplicación instalada.","El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva."],
+  "pt": ["Ajuda","Verificar e instalar atualizações","Verificando…","Você já tem a versão mais recente.","A nova versão será aplicada na próxima vez que abrir o app.","Falha ao atualizar. Confira a conexão e tente novamente.","O navegador procura atualizações ao abrir a página.","Use o botão acima para atualizar o app instalado.","O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente."],
+  "fr": ["Aide","Rechercher et installer les mises à jour","Vérification…","La version est à jour.","La mise à jour s’appliquera à la prochaine ouverture.","Échec de la mise à jour. Vérifiez la connexion et réessayez.","Le navigateur recherche les mises à jour à chaque ouverture.","Utilisez le bouton ci-dessus pour mettre à jour l’application installée.","Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente."],
+  "de": ["Hilfe","Updates suchen und installieren","Suche läuft…","Die Version ist aktuell.","Das Update wird beim nächsten Öffnen wirksam.","Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.","Der Browser sucht bei jedem Öffnen nach Updates.","Die installierte App wird nur über die Schaltfläche oben aktualisiert.","Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter."],
+  "it": ["Guida","Cerca e installa aggiornamenti","Verifica in corso…","Hai già la versione più recente.","L’aggiornamento sarà applicato alla prossima apertura.","Aggiornamento non riuscito. Verifica la connessione e riprova.","Il browser cerca aggiornamenti a ogni apertura.","Usa il pulsante sopra per aggiornare l’app installata.","Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente."],
+  "ru": ["Справка","Проверить и установить обновления","Проверка…","У вас последняя версия.","Новая версия будет доступна при следующем запуске.","Не удалось обновить. Проверьте подключение и повторите попытку.","При каждом открытии браузер проверяет обновления.","Обновите установленное приложение кнопкой выше.","HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз."],
+  "tr": ["Yardım","Güncellemeleri denetle ve yükle","Kontrol ediliyor…","Sürüm güncel.","Güncelleme bir sonraki açılışta uygulanacak.","Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.","Tarayıcı her açılışta güncellemeleri denetler.","Yüklü uygulamayı yukarıdaki düğmeyle güncelleyin.","HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin."],
+  "ar": ["المساعدة","التحقق من التحديثات وتثبيتها","جارٍ التحقّق…","لديك أحدث إصدار.","سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.","تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.","يتحقق المتصفح من التحديثات عند كل فتح.","لتحديث التطبيق المثبّت، اضغط على الزر أعلاه.","لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث."],
+  "hi": ["सहायता","अपडेट देखें और इंस्टॉल करें","जाँच जारी है…","आपके पास नवीनतम संस्करण है।","अगली बार ऐप खोलने पर नया संस्करण लागू होगा।","अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।","ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।","इंस्टॉल किए गए ऐप को ऊपर के बटन से अपडेट करें।","इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।"],
+  "bn": ["সহায়তা","আপডেট খুঁজুন ও ইনস্টল করুন","যাচাই চলছে…","আপনার কাছে সর্বশেষ সংস্করণ আছে।","পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।","আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।","ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।","ইনস্টল করা অ্যাপ আপডেট করতে উপরের বোতাম চাপুন।","ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।"],
+  "id": ["Bantuan","Periksa dan instal pembaruan","Memeriksa…","Versi sudah terbaru.","Pembaruan akan diterapkan saat aplikasi dibuka kembali.","Pembaruan gagal. Periksa koneksi dan coba lagi.","Browser memeriksa pembaruan setiap kali dibuka.","Perbarui aplikasi terinstal dengan tombol di atas.","File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru."],
+  "vi": ["Hướng dẫn","Kiểm tra và cài đặt bản cập nhật","Đang kiểm tra…","Bạn đang dùng phiên bản mới nhất.","Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.","Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.","Trình duyệt kiểm tra cập nhật mỗi khi mở.","Dùng nút phía trên để cập nhật ứng dụng đã cài.","Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn."],
+  "th": ["วิธีใช้","ตรวจสอบและติดตั้งการอัปเดต","กำลังตรวจสอบ…","คุณใช้เวอร์ชันล่าสุดแล้ว","เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป","อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง","เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด","กดปุ่มด้านบนเพื่ออัปเดตแอปที่ติดตั้ง","ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง"]
 };
   const el = id => document.getElementById(id);
   const help = el('appHelp');
@@ -1748,13 +1748,15 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
     return labels[code] || labels[code.split('-')[0]] ||
       (/^zh/i.test(code) ? labels[/Hans|CN/i.test(code) ? 'zh-CN' : 'zh-TW'] : labels.en);
   }
+  const installedMode = navigator.standalone === true ||
+  (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches);
   let message;
   function render() {
     const t = text();
     help.setAttribute('aria-label', t[0]);
     el('appVersion').textContent = APP_VERSION;
     button.textContent = t[1];
-    status.textContent = t[message] || '';
+    status.textContent = t[message] || (location.protocol === 'file:' ? t[8] : installedMode ? t[7] : t[6]);
   }
   render();
   help.onclick = () => { render(); el('appGuide').showModal(); };
@@ -1763,7 +1765,12 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
   if (location.protocol === 'file:' || !('serviceWorker' in navigator)) return;
   const workers = navigator.serviceWorker;
   workers.register('./sw.js', {updateViaCache:'none'}).catch(() => { message = 5; render(); });
-  button.hidden = false;
+  // On a first, uncontrolled visit the network has already supplied this page.
+  if (!workers.controller) {
+    workers.ready.then(reg => reg.active.postMessage(installedMode ? 'prime-installed' : 'prime-browser'))
+      .catch(()=>{});
+  }
+  button.hidden = !installedMode;
   button.onclick = async () => {
     if (button.disabled) return;
     button.disabled = true;

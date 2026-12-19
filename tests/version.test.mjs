@@ -23,7 +23,7 @@ test('manual update accepts padding once, never downgrades, and still accepts th
   const context={self:{registration:{scope:'https://example.org/board/'},addEventListener(){}},
     caches:{open:async()=>cache},Request:class {},fetch:async()=>version(remote)};
   runInNewContext(read('sw.js'),context);
-  const update=()=>context.checkAndUpdate();
+  const update=()=>context.refresh('webapp:https://example.org/board/:manual',true);
   fail=true;
   await assert.rejects(update(),/offline/);
   assert.equal(local,'v22');

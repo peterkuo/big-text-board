@@ -4,7 +4,7 @@
 
 Run `node --test tests/version.test.mjs` to check the version label and manual cache updates.
 
-After the first successful cache, use **? → Check for updates and install** to get a newer version. Reopening the site or Home Screen app keeps the installed version until you request an update. The new version takes effect on the next launch. Clearing site data removes the installed copy. Save the offline HTML first to keep this version. Saved files never update themselves.
+Browser tabs check for a newer release each time you open or reload the page. Installed apps keep a separate cached version. Use **? → Check for updates and install** inside the installed app to upgrade it. The new version takes effect on the next launch. Clearing site data removes the installed copy. Save the offline HTML first to keep this version. Saved files never update themselves.
 
 > 打開即用的極簡全螢幕大字溝通工具——專為與長輩、聽障者面對面溝通，或在吵雜環境中快速傳達訊息而設計。  
 > A minimalist, full-screen giant-text communication board — built for face-to-face conversations with seniors, the hard of hearing, or in noisy places.
