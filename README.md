@@ -97,3 +97,6 @@ Speaking face-to-face with seniors, people who are hard of hearing, or anyone in
 - **AI Agent Handoff**: 專案根目錄附有 [AGENTS.md](./AGENTS.md)，完整整理了單檔架構、狀態圖、iPhone/Android 實戰避坑紀錄（鍵盤穿透點擊、手勢防下拉重整等）與客製化入口。直接把這個 repo 丟給任何 AI Coding Agent 就能無痛接手魔改！
 - **Customizing for Your Fork**: 若自行部署，記得將 `index.html`（及各語系落地頁）底部的 GoatCounter 統計碼換成你自己的或直接刪除。
 
+## Home Screen names
+
+The suggested Home Screen name follows the current interface language. After editing `homeNames` in `index.html` or the base manifest, run `node tools/home.mjs` to refresh the 18 static manifests.

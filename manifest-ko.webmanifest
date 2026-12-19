@@ -1,0 +1,20 @@
+{
+  "name": "큰 글씨 보드",
+  "short_name": "큰 글씨 보드",
+  "description": "Minimalist full-screen giant text board for face-to-face communication.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#121212",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "lang": "ko",
+  "dir": "ltr"
+}

@@ -1,6 +1,6 @@
 {
-  "name": "大字對話板 · Big Text Board",
-  "short_name": "大字對話板",
+  "name": "Big text board",
+  "short_name": "Big text board",
   "description": "Minimalist full-screen giant text board for face-to-face communication.",
   "start_url": "./",
   "scope": "./",
@@ -14,5 +14,7 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "lang": "en",
+  "dir": "ltr"
 }

@@ -6,7 +6,6 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-  <meta name="apple-mobile-web-app-title" content="大字對話板" />
   <meta name="theme-color" content="#121212" />
   <meta name="google-site-verification" content="sS6SFQzbdphaP0U0rp6P0CCp102t5rl9diOV5Gc1uXQ" />
   <meta name="description" content="Minimalist full-screen giant text board for face-to-face communication with seniors and the hard of hearing. Auto-fit giant text, 17 languages, works offline on iPhone & Android." />
@@ -33,7 +32,9 @@
   <link rel="alternate" hreflang="ar" href="https://peterkuo.github.io/big-text-board/ar/" />
   <link rel="alternate" hreflang="hi" href="https://peterkuo.github.io/big-text-board/hi/" />
   <link rel="alternate" hreflang="th" href="https://peterkuo.github.io/big-text-board/th/" />
-  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-title" content="大字對話板">
+  <meta name="application-name" content="大字對話板">
+  <link id="installManifest" rel="manifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <title>大字對話板 · Big Text Board</title>
   <style>
@@ -481,7 +482,7 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
       <textarea
         id="board"
         rows="1"
-        placeholder="直接開始打字… (v022)"
+        placeholder="直接開始打字… (v023)"
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
@@ -535,7 +536,7 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
   <div id="measurer" aria-hidden="true"></div>
 
   <script>
-    const APP_VERSION = 'v022';
+    const APP_VERSION = 'v023';
     (() => {
       const STORAGE_KEYS = {
         text: 'bigTextBoard.currentText',
@@ -1645,7 +1646,41 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
       // 套用語系文案
       document.documentElement.lang = t.lang;
       document.documentElement.dir = t.dir || 'ltr';
-      document.title = t.title;
+      // Installation follows the interface, independently of practice content.
+      const homeNames = {
+        "en": "Big text board",
+        "zh-TW": "大字對話板",
+        "zh-CN": "大字对话板",
+        "ja": "大文字ボード",
+        "ko": "큰 글씨 보드",
+        "es": "Texto grande",
+        "pt": "Texto grande",
+        "fr": "Grand texte",
+        "de": "Großschrift",
+        "it": "Testo grande",
+        "ru": "Крупный текст",
+        "tr": "Büyük yazı",
+        "ar": "لوحة نص كبير",
+        "hi": "बड़े अक्षर",
+        "bn": "বড় লেখা",
+        "id": "Teks besar",
+        "vi": "Chữ lớn",
+        "th": "ตัวอักษรใหญ่"
+      };
+
+      function updateInstallName(code) {
+        const name = homeNames[code];
+        document.title = name;
+        for (const meta of document.querySelectorAll('meta[name="apple-mobile-web-app-title"],meta[name="application-name"]')) {
+          meta.content = name;
+        }
+        const link = document.getElementById('installManifest');
+        if (!link || location.protocol === 'file:') return;
+        const url = code === 'en' ? './manifest.json' : './manifest-' + code + '.webmanifest';
+        if (link.getAttribute('href') !== url) link.setAttribute('href', url);
+      }
+      const code = t.lang === 'zh-Hant-TW' ? 'zh-TW' : t.lang === 'zh-Hans-CN' ? 'zh-CN' : t.lang;
+      updateInstallName(code);
       board.placeholder = isTouch ? t.placeholderTouch : t.placeholderDesktop;
       btnDone.textContent = t.done;
       btnClear.textContent = t.clear;
@@ -1669,8 +1704,16 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
       }
     })();
   </script>
-  <script data-goatcounter="https://taione.goatcounter.com/count"
-          async src="//gc.zgo.at/count.js"></script>
+  <script>
+  // Never load analytics from a downloaded file or a local preview.
+  if (location.origin === 'https://peterkuo.github.io' && location.pathname.startsWith('/big-text-board/') && navigator.onLine) {
+    const analytics = document.createElement('script');
+    analytics.setAttribute('data-goatcounter', 'https://taione.goatcounter.com/count');
+    analytics.async = true;
+    analytics.src = 'https://gc.zgo.at/count.js';
+    document.body.appendChild(analytics);
+  }
+  </script>
 <dialog id="appGuide" aria-labelledby="appVersion"><button type="button" id="closeGuide" aria-label="Close">×</button><div class="app-release"><b id="appVersion"></b> <button type="button" id="update" hidden>Check for updates and install</button><div id="updateStatus" role="status"></div></div></dialog>
 <script>
 // Keep the current session intact. New files take effect on the next launch.
