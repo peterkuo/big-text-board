@@ -477,11 +477,11 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
     <div class="pull-hint" id="pullHint">↓ 放開開啟「常用 / 最近」</div>
 
     <main class="stage" id="stage" aria-label="大字對話輸入區">
-      <!-- 每次推送到 GitHub 時，將歡迎詞版號步進 1 -->
+      <!-- 與 APP_VERSION 同步，整數至少三位。 -->
       <textarea
         id="board"
         rows="1"
-        placeholder="直接開始打字… (v22)"
+        placeholder="直接開始打字… (v022)"
         autocomplete="off"
         autocorrect="off"
         spellcheck="false"
@@ -535,7 +535,7 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
   <div id="measurer" aria-hidden="true"></div>
 
   <script>
-    const APP_VERSION = 'v22';
+    const APP_VERSION = 'v022';
     (() => {
       const STORAGE_KEYS = {
         text: 'bigTextBoard.currentText',
@@ -1224,7 +1224,17 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
         const measureText = text.endsWith('\n') ? text + ' ' : text;
         measurer.style.width = availW + 'px';
         measurer.style.fontWeight = isPlaceholder ? '600' : '700';
-        measurer.textContent = measureText;
+        // Keep the release label together without limiting the size of typed text.
+        const label = '(' + APP_VERSION + ')';
+        let version;
+        if (isPlaceholder && measureText.endsWith(label)) {
+          version = document.createElement('span');
+          version.style.whiteSpace = 'nowrap';
+          version.textContent = label;
+          measurer.replaceChildren(measureText.slice(0, -label.length), version);
+        } else {
+          measurer.textContent = measureText;
+        }
 
         // 保留垂直安全餘量，避免 iOS textarea 下緣括號／降部字尾被裁切
         const safeH = Math.max(60, availH - 18);
@@ -1237,7 +1247,9 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
         while (low <= high) {
           const mid = Math.floor((low + high) / 2);
           measurer.style.fontSize = mid + 'px';
-          if (measurer.scrollHeight <= safeH && measurer.scrollWidth <= availW + 1) {
+          // A centered line can overflow into the padding without increasing scrollWidth.
+          const fitsLabel = !version || version.getBoundingClientRect().width <= board.clientWidth - 10;
+          if (fitsLabel && measurer.scrollHeight <= safeH && measurer.scrollWidth <= availW + 1) {
             best = mid;
             low = mid + 1;
           } else {

@@ -74,7 +74,7 @@ These behaviors were battle-tested on real iPhone Safari & Android Chrome device
   - Locale priority: `?lang=xx` URL query parameter → `navigator.languages` → `'en'` fallback.
   - Arabic (`ar`) sets `document.documentElement.dir = 'rtl'`.
 - **Analytics**: Replace or delete the `<script data-goatcounter="...">` tag near the bottom of `index.html` (and in `<lang>/index.html`) when forking.
-- **Version label**: `APP_VERSION` in `index.html` is shown in the placeholder during active testing; remove `(${APP_VERSION})` whenever you want a completely clean placeholder.
+- **Version label**: Keep `APP_VERSION` and the initial placeholder in `index.html` in sync. Use lowercase `v` and an integer padded to at least three digits. Help and localized placeholders use the same value. See [handoff](docs/HANDOFF.md).
 - **Quick syntax check before committing**:
   ```bash
   node -e "const fs=require('fs'); const html=fs.readFileSync('index.html','utf8'); const m=html.match(/<script>([\s\S]*?)<\/script>/); new Function(m[1]); console.log('JS syntax OK');"

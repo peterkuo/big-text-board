@@ -7,7 +7,7 @@ async function versionOf(response) {
   if (!response?.ok) throw Error('Missing version');
   const match = /\bAPP_VERSION\s*=\s*'v(\d+)'/.exec(await response.text());
   if (!match) throw Error('Invalid version');
-  return Number(match[1]);
+  return match[1];
 }
 
 // Cache.addAll replaces the batch atomically. A failed download leaves the old files intact.
@@ -32,9 +32,11 @@ async function checkAndUpdate() {
   const cache = await caches.open(installed);
   const current = await versionOf(await cache.match('./index.html'));
   const latest = await versionOf(await fetch('./index.html', {cache:'no-store'}));
-  if (latest <= current) return current;
+  // A manual check can replace a legacy label once without inventing a new release.
+  const padded = current.length < 3 && latest === current.padStart(3,'0');
+  if (!padded && Number(latest) <= Number(current)) return Number(current);
   await installFiles(cache);
-  return versionOf(await cache.match('./index.html'));
+  return Number(await versionOf(await cache.match('./index.html')));
 }
 
 // Multiple tabs can share a manual check. Opening or resuming never starts one.
