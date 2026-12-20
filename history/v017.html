@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="大字對話板" />
+  <meta name="theme-color" content="#121212" />
+  <meta name="description" content="Minimalist full-screen giant text board for face-to-face communication with seniors and the hard of hearing. Auto-fit giant text, 17 languages, works offline on iPhone & Android." />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <title>大字對話板 · Big Text Board</title>
+  <style>
+    :root {
+      /* iPhone Safari 閱讀器深色模式（黑底灰白字） */
+      --bg: #121212;
+      --fg: #d6d6d8;
+      --muted: rgba(214, 214, 216, 0.34);
+      --toolbar-bg: rgba(30, 30, 32, 0.88);
+      --toolbar-border: rgba(255, 255, 255, 0.12);
+      --btn-bg: rgba(255, 255, 255, 0.11);
+      --btn-hover: rgba(255, 255, 255, 0.2);
+      --btn-fg: #e5e5e7;
+      --accent: #e5e5e7;
+      --accent-fg: #121212;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --sheet-bg: rgba(24, 24, 26, 0.97);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior-y: none;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    .app {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      overscroll-behavior-y: none;
+    }
+
+    /* 下拉手勢提示條 */
+    .pull-hint {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-56px);
+      background: var(--toolbar-bg);
+      color: var(--btn-fg);
+      border: 1px solid var(--toolbar-border);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 25;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      white-space: nowrap;
+    }
+
+    .pull-hint.active {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 主顯示與輸入區 */
+    .stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+      cursor: text;
+      overflow: hidden;
+      overscroll-behavior-y: none;
+    }
+
+    #board {
+      width: 100%;
+      max-height: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--fg);
+      font-family: inherit;
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: 0.01em;
+      text-align: center;
+      caret-color: var(--fg);
+      overflow-y: auto;
+      overflow-x: hidden;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      padding: 2px 4px;
+      scrollbar-width: none;
+      overscroll-behavior-y: none;
+    }
+
+    #board::-webkit-scrollbar {
+      display: none;
+    }
+
+    #board::placeholder {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* 用於精準量測文字高度的隱藏元素 */
+    #measurer {
+      position: fixed;
+      top: -99999px;
+      left: -99999px;
+      visibility: hidden;
+      pointer-events: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      font-family: inherit;
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: 0.01em;
+      text-align: center;
+      padding: 2px 4px;
+    }
+
+    /* 底部極簡懸浮工具列（依狀態動態只顯示必要按鈕） */
+    .toolbar-dock {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      padding: 0 10px;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    .toolbar-dock.hidden {
+      display: none;
+    }
+
+    .toolbar-dock.dimmed {
+      opacity: 0.28;
+    }
+
+    .toolbar-dock:hover,
+    .toolbar-dock:focus-within {
+      opacity: 1;
+    }
+
+    .toolbar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: var(--toolbar-bg);
+      border: 1px solid var(--toolbar-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .btn.danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn.danger:hover {
+      background: var(--danger-hover);
+    }
+
+    /* 下拉「常用 / 最近」面板 */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 30;
+    }
+
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      max-height: 82vh;
+      background: var(--sheet-bg);
+      border-bottom: 1px solid var(--toolbar-border);
+      border-radius: 0 0 24px 24px;
+      color: var(--btn-fg);
+      transform: translateY(-102%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      padding: max(14px, env(safe-area-inset-top)) 16px 14px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .sheet.open {
+      transform: translateY(0);
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: rgba(229, 229, 231, 0.7);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      height: 36px;
+      padding: 0 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .sheet-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn.sm {
+      height: 36px;
+      padding: 0 14px;
+      font-size: 14px;
+    }
+
+    .add-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .add-bar.hidden {
+      display: none;
+    }
+
+    .add-input {
+      flex: 1;
+      min-width: 0;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--toolbar-border);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--btn-fg);
+      font-family: inherit;
+      font-size: 16px;
+      padding: 0 14px;
+      outline: none;
+    }
+
+    .add-input::placeholder {
+      color: var(--muted);
+    }
+
+    .phrase-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .phrase-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .phrase-btn {
+      flex: 1;
+      min-width: 0;
+      text-align: start;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      border: 1px solid var(--toolbar-border);
+      border-radius: 14px;
+      padding: 13px 15px;
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.3;
+      cursor: pointer;
+      word-break: break-word;
+      transition: background-color 0.12s ease;
+    }
+
+    .phrase-btn:active {
+      background: var(--btn-hover);
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--toolbar-border);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--btn-fg);
+      border-radius: 14px;
+      width: 46px;
+      flex-shrink: 0;
+      font-size: 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn.pinned {
+      color: #facc15;
+    }
+
+    .sheet-empty {
+      opacity: 0.55;
+      font-size: 15px;
+      text-align: center;
+      padding: 28px 12px;
+      line-height: 1.6;
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+      margin: 10px auto 2px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 640px) {
+      .stage {
+        padding: max(8px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="pull-hint" id="pullHint">↓ 放開開啟「常用 / 最近」</div>
+
+    <main class="stage" id="stage" aria-label="大字對話輸入區">
+      <!-- 每次推送到 GitHub 時，將歡迎詞版號步進 1 -->
+      <textarea
+        id="board"
+        rows="1"
+        placeholder="直接開始打字… (v17)"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        aria-label="輸入要給對方看的超大文字"
+      ></textarea>
+    </main>
+
+    <div class="toolbar-dock hidden" id="toolbarDock">
+      <div class="toolbar" role="toolbar" aria-label="控制工具列">
+        <button class="btn primary" id="btnDone" type="button" title="收起鍵盤並放大顯示" style="display:none;">
+          完成
+        </button>
+
+        <button class="btn danger" id="btnClear" type="button" title="清除畫面 (Esc)" style="display:none;">
+          清除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 下拉「常用 / 最近」面板 -->
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <section class="sheet" id="sheet" aria-label="常用與最近句子">
+    <div class="sheet-header" id="sheetHeader">
+      <div class="tabs" role="tablist">
+        <button class="tab active" id="tabCommon" type="button" role="tab" aria-selected="true">常用</button>
+        <button class="tab" id="tabRecent" type="button" role="tab" aria-selected="false">最近</button>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn sm" id="btnClearRecent" type="button" style="display:none;">清空</button>
+        <button class="btn sm" id="btnCloseSheet" type="button">關閉</button>
+      </div>
+    </div>
+
+    <form class="add-bar" id="addCommonForm">
+      <input
+        class="add-input"
+        id="addCommonInput"
+        type="text"
+        placeholder="新增常用句…"
+        autocomplete="off"
+      />
+      <button class="btn primary sm" id="btnAddCommon" type="submit">新增</button>
+    </form>
+
+    <div class="phrase-list" id="phraseList"></div>
+    <div class="sheet-handle" id="sheetHandle" aria-hidden="true"></div>
+  </section>
+
+  <!-- 隱藏量測器 -->
+  <div id="measurer" aria-hidden="true"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEYS = {
+        text: 'bigTextBoard.currentText',
+        recent: 'bigTextBoard.history',
+        common: 'bigTextBoard.commonPhrases',
+      };
+
+      const APP_VERSION = 'v17';
+
+      const I18N = {
+        'zh-TW': {
+          lang: 'zh-Hant-TW',
+          title: '大字對話板',
+          placeholderDesktop: `直接開始打字… (${APP_VERSION})`,
+          placeholderTouch: `點這裡輸入，或往下滑看常用句… (${APP_VERSION})`,
+          done: '完成',
+          clear: '清除',
+          undo: '復原',
+          common: '常用',
+          recent: '最近',
+          clearRecent: '清空',
+          close: '關閉',
+          add: '新增',
+          addPlaceholder: '新增常用句…',
+          pullKeep: '↓ 繼續往下滑開啟「常用 / 最近」',
+          pullRelease: '↑ 放開開啟「常用 / 最近」',
+          emptyCommon: '還沒有常用句，可在上方輸入新增，或在「最近」裡按 ★ 收藏。',
+          emptyRecent: '還沒有最近紀錄。按「清除」時會自動記住剛才說過的句子。',
+          removeCommon: '移除常用句',
+          pinCommon: '加入常用',
+          unpinCommon: '移出常用',
+          defaultCommon: [
+            '吃飯了嗎？',
+            '要喝水嗎？',
+            '哪裡不舒服嗎？',
+            '等我一下，馬上好',
+            '好，沒問題',
+            '慢慢來，不要急',
+          ],
+        },
+        'zh-CN': {
+          lang: 'zh-Hans-CN',
+          title: '大字对话板',
+          placeholderDesktop: `直接开始打字… (${APP_VERSION})`,
+          placeholderTouch: `点这里输入，或下滑看常用句… (${APP_VERSION})`,
+          done: '完成',
+          clear: '清除',
+          undo: '撤销',
+          common: '常用',
+          recent: '最近',
+          clearRecent: '清空',
+          close: '关闭',
+          add: '添加',
+          addPlaceholder: '添加常用句…',
+          pullKeep: '↓ 继续下滑打开「常用 / 最近」',
+          pullRelease: '↑ 松开打开「常用 / 最近」',
+          emptyCommon: '还没有常用句，可在上方输入添加，或在「最近」里按 ★ 收藏。',
+          emptyRecent: '还没有最近记录。按「清除」时会自动记住刚才说过的句子。',
+          removeCommon: '移除常用句',
+          pinCommon: '加入常用',
+          unpinCommon: '移出常用',
+          defaultCommon: [
+            '吃饭了吗？',
+            '要喝水吗？',
+            '哪里不舒服吗？',
+            '等我一下，马上好',
+            '好，没问题',
+            '慢慢来，别着急',
+          ],
+        },
+        en: {
+          lang: 'en',
+          title: 'Big Text Board',
+          placeholderDesktop: `Start typing… (${APP_VERSION})`,
+          placeholderTouch: `Tap to type, or swipe down for phrases… (${APP_VERSION})`,
+          done: 'Done',
+          clear: 'Clear',
+          undo: 'Undo',
+          common: 'Frequent',
+          recent: 'Recent',
+          clearRecent: 'Clear all',
+          close: 'Close',
+          add: 'Add',
+          addPlaceholder: 'Add a frequent phrase…',
+          pullKeep: '↓ Keep pulling for Frequent / Recent',
+          pullRelease: '↑ Release to open Frequent / Recent',
+          emptyCommon: 'No frequent phrases yet. Add one above or tap ★ in Recent.',
+          emptyRecent: 'No recent messages yet. Cleared messages are saved here automatically.',
+          removeCommon: 'Remove phrase',
+          pinCommon: 'Add to Frequent',
+          unpinCommon: 'Remove from Frequent',
+          defaultCommon: [
+            'Have you eaten?',
+            'Would you like some water?',
+            'Are you feeling okay?',
+            'One moment, please',
+            'Sounds good!',
+            'Take your time, no rush',
+          ],
+        },
+        ja: {
+          lang: 'ja',
+          title: '大字ボード',
+          placeholderDesktop: `そのまま入力… (${APP_VERSION})`,
+          placeholderTouch: `タップして入力、下スワイプで定型文… (${APP_VERSION})`,
+          done: '完了',
+          clear: 'クリア',
+          undo: '元に戻す',
+          common: 'よく使う',
+          recent: '履歴',
+          clearRecent: '全消去',
+          close: '閉じる',
+          add: '追加',
+          addPlaceholder: 'よく使う言葉を追加…',
+          pullKeep: '↓ 下に引いて「よく使う・履歴」を開く',
+          pullRelease: '↑ 離して「よく使う・履歴」を開く',
+          emptyCommon: 'まだ登録がありません。上から追加するか、「履歴」で ★ を押してください。',
+          emptyRecent: 'まだ履歴がありません。「クリア」を押すと自動で保存されます。',
+          removeCommon: '削除',
+          pinCommon: 'よく使うに追加',
+          unpinCommon: 'よく使うから外す',
+          defaultCommon: [
+            'ご飯は食べましたか？',
+            'お水は飲みますか？',
+            'どこか痛いところはありますか？',
+            'ちょっと待ってくださいね',
+            'はい、大丈夫です',
+            'ゆっくりでいいですよ',
+          ],
+        },
+        ko: {
+          lang: 'ko',
+          title: '큰 글씨 대화판',
+          placeholderDesktop: `바로 입력하세요… (${APP_VERSION})`,
+          placeholderTouch: `눌러서 입력하거나 아래로 스와이프… (${APP_VERSION})`,
+          done: '완료',
+          clear: '지우기',
+          undo: '되돌리기',
+          common: '자주 쓰는 말',
+          recent: '최근',
+          clearRecent: '비우기',
+          close: '닫기',
+          add: '추가',
+          addPlaceholder: '자주 쓰는 문장 추가…',
+          pullKeep: '↓ 더 아래로 당겨서 문장 보기',
+          pullRelease: '↑ 놓으면 자주 쓰는 말 / 최근 열기',
+          emptyCommon: '등록된 문장이 없습니다. 위에서 추가하거나 최근에서 ★를 눌러보세요.',
+          emptyRecent: '최근 기록이 없습니다. 지우기를 누르면 자동으로 저장됩니다.',
+          removeCommon: '삭제',
+          pinCommon: '자주 쓰는 말에 추가',
+          unpinCommon: '자주 쓰는 말에서 제거',
+          defaultCommon: [
+            '식사하셨어요?',
+            '물 한 잔 드실래요?',
+            '어디 불편한 데 있으세요?',
+            '잠시만 기다려 주세요',
+            '네, 알겠습니다',
+            '천천히 하세요, 괜찮아요',
+          ],
+        },
+        es: {
+          lang: 'es',
+          title: 'Pizarra de Texto Grande',
+          placeholderDesktop: `Empieza a escribir… (${APP_VERSION})`,
+          placeholderTouch: `Toca para escribir o desliza hacia abajo… (${APP_VERSION})`,
+          done: 'Listo',
+          clear: 'Borrar',
+          undo: 'Deshacer',
+          common: 'Frecuentes',
+          recent: 'Recientes',
+          clearRecent: 'Vaciar',
+          close: 'Cerrar',
+          add: 'Añadir',
+          addPlaceholder: 'Añadir frase frecuente…',
+          pullKeep: '↓ Sigue deslizando para ver frases',
+          pullRelease: '↑ Suelta para abrir Frecuentes / Recientes',
+          emptyCommon: 'Aún no hay frases frecuentes. Añade una arriba o toca ★ en Recientes.',
+          emptyRecent: 'Aún no hay historial. Al pulsar Borrar se guardará aquí automáticamente.',
+          removeCommon: 'Quitar frase',
+          pinCommon: 'Añadir a Frecuentes',
+          unpinCommon: 'Quitar de Frecuentes',
+          defaultCommon: [
+            '¿Ya comiste?',
+            '¿Quieres un poco de agua?',
+            '¿Te sientes bien?',
+            'Un momento, por favor',
+            '¡De acuerdo!',
+            'Con calma, sin prisa',
+          ],
+        },
+        pt: {
+          lang: 'pt',
+          title: 'Quadro de Texto Grande',
+          placeholderDesktop: `Comece a digitar… (${APP_VERSION})`,
+          placeholderTouch: `Toque para digitar ou deslize para baixo… (${APP_VERSION})`,
+          done: 'Pronto',
+          clear: 'Limpar',
+          undo: 'Desfazer',
+          common: 'Frequentes',
+          recent: 'Recentes',
+          clearRecent: 'Limpar tudo',
+          close: 'Fechar',
+          add: 'Adicionar',
+          addPlaceholder: 'Adicionar frase frequente…',
+          pullKeep: '↓ Continue puxando para ver frases',
+          pullRelease: '↑ Solte para abrir Frequentes / Recentes',
+          emptyCommon: 'Nenhuma frase frequente ainda. Adicione acima ou toque em ★ em Recentes.',
+          emptyRecent: 'Nenhum histórico ainda. Mensagens limpas são salvas aqui automaticamente.',
+          removeCommon: 'Remover frase',
+          pinCommon: 'Adicionar às Frequentes',
+          unpinCommon: 'Remover das Frequentes',
+          defaultCommon: [
+            'Você já comeu?',
+            'Quer um pouco de água?',
+            'Está se sentindo bem?',
+            'Só um momento, por favor',
+            'Tudo certo!',
+            'Sem pressa, pode ir devagar',
+          ],
+        },
+        id: {
+          lang: 'id',
+          title: 'Papan Teks Besar',
+          placeholderDesktop: `Mulai mengetik… (${APP_VERSION})`,
+          placeholderTouch: `Ketuk untuk mengetik, atau usap ke bawah… (${APP_VERSION})`,
+          done: 'Selesai',
+          clear: 'Hapus',
+          undo: 'Urungkan',
+          common: 'Sering',
+          recent: 'Terbaru',
+          clearRecent: 'Kosongkan',
+          close: 'Tutup',
+          add: 'Tambah',
+          addPlaceholder: 'Tambah kalimat sering…',
+          pullKeep: '↓ Tarik ke bawah untuk kalimat cepat',
+          pullRelease: '↑ Lepas untuk buka Sering / Terbaru',
+          emptyCommon: 'Belum ada kalimat tersimpan. Tambahkan di atas atau ketuk ★ di Terbaru.',
+          emptyRecent: 'Belum ada riwayat. Teks yang dihapus akan otomatis tersimpan di sini.',
+          removeCommon: 'Hapus kalimat',
+          pinCommon: 'Simpan ke Sering',
+          unpinCommon: 'Hapus dari Sering',
+          defaultCommon: [
+            'Sudah makan?',
+            'Mau minum air?',
+            'Ada yang terasa sakit?',
+            'Tunggu sebentar ya',
+            'Baik, tidak masalah',
+            'Pelan-pelan saja, tidak usah buru-buru',
+          ],
+        },
+        vi: {
+          lang: 'vi',
+          title: 'Bảng Chữ Lớn',
+          placeholderDesktop: `Bắt đầu nhập… (${APP_VERSION})`,
+          placeholderTouch: `Chạm để nhập, hoặc vuốt xuống xem câu mẫu… (${APP_VERSION})`,
+          done: 'Xong',
+          clear: 'Xóa',
+          undo: 'Hoàn tác',
+          common: 'Thường dùng',
+          recent: 'Gần đây',
+          clearRecent: 'Xóa hết',
+          close: 'Đóng',
+          add: 'Thêm',
+          addPlaceholder: 'Thêm câu thường dùng…',
+          pullKeep: '↓ Kéo xuống để mở câu thường dùng',
+          pullRelease: '↑ Thả ra để mở Thường dùng / Gần đây',
+          emptyCommon: 'Chưa có câu thường dùng. Thêm ở trên hoặc nhấn ★ trong mục Gần đây.',
+          emptyRecent: 'Chưa có lịch sử. Tin nhắn sau khi xóa sẽ tự động lưu tại đây.',
+          removeCommon: 'Xóa câu',
+          pinCommon: 'Lưu vào Thường dùng',
+          unpinCommon: 'Bỏ khỏi Thường dùng',
+          defaultCommon: [
+            'Bác ăn cơm chưa ạ?',
+            'Bác có muốn uống nước không?',
+            'Có chỗ nào khó chịu không ạ?',
+            'Đợi cháu một chút nhé',
+            'Vâng, được rồi ạ',
+            'Cứ từ từ, không cần vội ạ',
+          ],
+        },
+        de: {
+          lang: 'de',
+          title: 'Großschrift-Tafel',
+          placeholderDesktop: `Einfach lostippen… (${APP_VERSION})`,
+          placeholderTouch: `Zum Tippen berühren oder nach unten wischen… (${APP_VERSION})`,
+          done: 'Fertig',
+          clear: 'Löschen',
+          undo: 'Rückgängig',
+          common: 'Häufig',
+          recent: 'Zuletzt',
+          clearRecent: 'Leeren',
+          close: 'Schließen',
+          add: 'Hinzufügen',
+          addPlaceholder: 'Häufigen Satz hinzufügen…',
+          pullKeep: '↓ Weiter ziehen für Häufig / Zuletzt',
+          pullRelease: '↑ Loslassen zum Öffnen',
+          emptyCommon: 'Noch keine häufigen Sätze. Oben hinzufügen oder in Zuletzt ★ tippen.',
+          emptyRecent: 'Noch kein Verlauf. Gelöschte Texte werden hier automatisch gespeichert.',
+          removeCommon: 'Entfernen',
+          pinCommon: 'Zu Häufig hinzufügen',
+          unpinCommon: 'Aus Häufig entfernen',
+          defaultCommon: [
+            'Hast du schon gegessen?',
+            'Möchtest du etwas Wasser?',
+            'Geht es dir gut?',
+            'Einen Moment bitte',
+            'Alles klar!',
+            'Lass dir Zeit, keine Eile',
+          ],
+        },
+        fr: {
+          lang: 'fr',
+          title: 'Tableau Grand Texte',
+          placeholderDesktop: `Commencez à écrire… (${APP_VERSION})`,
+          placeholderTouch: `Touchez pour écrire ou glissez vers le bas… (${APP_VERSION})`,
+          done: 'Terminé',
+          clear: 'Effacer',
+          undo: 'Annuler',
+          common: 'Fréquentes',
+          recent: 'Récentes',
+          clearRecent: 'Tout vider',
+          close: 'Fermer',
+          add: 'Ajouter',
+          addPlaceholder: 'Ajouter une phrase fréquente…',
+          pullKeep: '↓ Continuez à tirer pour les phrases',
+          pullRelease: '↑ Relâchez pour ouvrir Fréquentes / Récentes',
+          emptyCommon: 'Aucune phrase fréquente. Ajoutez-en une ci-dessus ou touchez ★ dans Récentes.',
+          emptyRecent: 'Aucun historique. Les textes effacés sont enregistrés ici automatiquement.',
+          removeCommon: 'Supprimer',
+          pinCommon: 'Ajouter aux Fréquentes',
+          unpinCommon: 'Retirer des Fréquentes',
+          defaultCommon: [
+            'As-tu déjà mangé ?',
+            'Veux-tu un peu d’eau ?',
+            'Est-ce que tout va bien ?',
+            'Un instant, s’il te plaît',
+            'D’accord, pas de problème',
+            'Prends ton temps, rien ne presse',
+          ],
+        },
+        it: {
+          lang: 'it',
+          title: 'Lavagna Testo Grande',
+          placeholderDesktop: `Inizia a scrivere… (${APP_VERSION})`,
+          placeholderTouch: `Tocca per scrivere o scorri verso il basso… (${APP_VERSION})`,
+          done: 'Fatto',
+          clear: 'Cancella',
+          undo: 'Annulla',
+          common: 'Frequenti',
+          recent: 'Recenti',
+          clearRecent: 'Svuota',
+          close: 'Chiudi',
+          add: 'Aggiungi',
+          addPlaceholder: 'Aggiungi frase frequente…',
+          pullKeep: '↓ Continua a trascinare per le frasi',
+          pullRelease: '↑ Rilascia per aprire Frequenti / Recenti',
+          emptyCommon: 'Nessuna frase frequente. Aggiungila sopra o tocca ★ in Recenti.',
+          emptyRecent: 'Nessuna cronologia. I testi cancellati vengono salvati qui automaticamente.',
+          removeCommon: 'Rimuovi',
+          pinCommon: 'Aggiungi ai Frequenti',
+          unpinCommon: 'Rimuovi dai Frequenti',
+          defaultCommon: [
+            'Hai già mangiato?',
+            'Vuoi un po’ d’acqua?',
+            'Ti senti bene?',
+            'Un attimo, per favore',
+            'Va bene, nessun problema',
+            'Fai con calma, non c’è fretta',
+          ],
+        },
+        tr: {
+          lang: 'tr',
+          title: 'Büyük Yazı Panosu',
+          placeholderDesktop: `Yazmaya başlayın… (${APP_VERSION})`,
+          placeholderTouch: `Yazmak için dokunun veya aşağı kaydırın… (${APP_VERSION})`,
+          done: 'Bitti',
+          clear: 'Temizle',
+          undo: 'Geri Al',
+          common: 'Sık Kullanılan',
+          recent: 'Son',
+          clearRecent: 'Tümünü Sil',
+          close: 'Kapat',
+          add: 'Ekle',
+          addPlaceholder: 'Sık kullanılan cümle ekle…',
+          pullKeep: '↓ Cümleler için aşağı çekmeye devam edin',
+          pullRelease: '↑ Açmak için bırakın',
+          emptyCommon: 'Henüz kayıtlı cümle yok. Yukarıdan ekleyin veya Son kısmında ★ simgesine dokunun.',
+          emptyRecent: 'Henüz geçmiş yok. Temizlenen metinler buraya otomatik kaydedilir.',
+          removeCommon: 'Kaldır',
+          pinCommon: 'Sık Kullanılanlara Ekle',
+          unpinCommon: 'Sık Kullanılanlardan Çıkar',
+          defaultCommon: [
+            'Yemek yedin mi?',
+            'Biraz su ister misin?',
+            'İyi hissediyor musun?',
+            'Bir dakika, hemen geliyorum',
+            'Tamam, sorun değil',
+            'Acele etme, yavaş yavaş',
+          ],
+        },
+        ru: {
+          lang: 'ru',
+          title: 'Доска Крупного Текста',
+          placeholderDesktop: `Начните печатать… (${APP_VERSION})`,
+          placeholderTouch: `Нажмите для ввода или потяните вниз… (${APP_VERSION})`,
+          done: 'Готово',
+          clear: 'Очистить',
+          undo: 'Вернуть',
+          common: 'Частые',
+          recent: 'Недавние',
+          clearRecent: 'Очистить всё',
+          close: 'Закрыть',
+          add: 'Добавить',
+          addPlaceholder: 'Добавить частую фразу…',
+          pullKeep: '↓ Потяните ниже, чтобы открыть фразы',
+          pullRelease: '↑ Отпустите, чтобы открыть Частые / Недавние',
+          emptyCommon: 'Пока нет частых фраз. Добавьте выше или нажмите ★ в Недавних.',
+          emptyRecent: 'История пока пуста. Очищенные сообщения сохраняются здесь автоматически.',
+          removeCommon: 'Удалить',
+          pinCommon: 'Добавить в Частые',
+          unpinCommon: 'Убрать из Частых',
+          defaultCommon: [
+            'Вы уже поели?',
+            'Хотите немного воды?',
+            'Вы хорошо себя чувствуете?',
+            'Одну минутку, пожалуйста',
+            'Хорошо, без проблем',
+            'Не спешите, всё спокойно',
+          ],
+        },
+        ar: {
+          lang: 'ar',
+          dir: 'rtl',
+          title: 'لوحة النص الكبير',
+          placeholderDesktop: `ابدأ الكتابة… (${APP_VERSION})`,
+          placeholderTouch: `اضغط للكتابة أو اسحب للأسفل للعبارات… (${APP_VERSION})`,
+          done: 'تم',
+          clear: 'مسح',
+          undo: 'تراجع',
+          common: 'الشائعة',
+          recent: 'الأخيرة',
+          clearRecent: 'مسح الكل',
+          close: 'إغلاق',
+          add: 'إضافة',
+          addPlaceholder: 'أضف عبارة شائعة…',
+          pullKeep: '↓ استمر بالسحب لفتح العبارات',
+          pullRelease: '↑ اترك لفتح الشائعة / الأخيرة',
+          emptyCommon: 'لا توجد عبارات شائعة بعد. أضف واحدة أعلاه أو اضغط ★ في الأخيرة.',
+          emptyRecent: 'لا يوجد سجل بعد. يتم حفظ النصوص الممسوحة هنا تلقائياً.',
+          removeCommon: 'حذف',
+          pinCommon: 'إضافة إلى الشائعة',
+          unpinCommon: 'إزالة من الشائعة',
+          defaultCommon: [
+            'هل تناولت الطعام؟',
+            'هل تريد بعض الماء؟',
+            'هل تشعر بأنك بخير؟',
+            'لحظة واحدة من فضلك',
+            'حسناً، لا مشكلة',
+            'خذ وقتك، لا داعي للعجلة',
+          ],
+        },
+        hi: {
+          lang: 'hi',
+          title: 'बड़ा टेक्स्ट बोर्ड',
+          placeholderDesktop: `लिखना शुरू करें… (${APP_VERSION})`,
+          placeholderTouch: `लिखने के लिए टैप करें, या नीचे स्वाइप करें… (${APP_VERSION})`,
+          done: 'हो गया',
+          clear: 'साफ़ करें',
+          undo: 'वापस लाएँ',
+          common: 'अक्सर',
+          recent: 'हाल के',
+          clearRecent: 'सब साफ़ करें',
+          close: 'बंद करें',
+          add: 'जोड़ें',
+          addPlaceholder: 'अक्सर बोला जाने वाला वाक्य जोड़ें…',
+          pullKeep: '↓ वाक्यों के लिए नीचे खींचते रहें',
+          pullRelease: '↑ खोलने के लिए छोड़ें',
+          emptyCommon: 'अभी कोई वाक्य नहीं है। ऊपर जोड़ें या हाल के में ★ दबाएँ।',
+          emptyRecent: 'अभी कोई इतिहास नहीं है। साफ़ किए गए संदेश यहाँ अपने आप सहेजे जाते हैं।',
+          removeCommon: 'हटाएँ',
+          pinCommon: 'अक्सर में जोड़ें',
+          unpinCommon: 'अक्सर से हटाएँ',
+          defaultCommon: [
+            'क्या आपने खाना खाया?',
+            'क्या आपको पानी चाहिए?',
+            'क्या आप ठीक महसूस कर रहे हैं?',
+            'बस एक मिनट रुकिए',
+            'ठीक है, कोई बात नहीं',
+            'आराम से करें, कोई जल्दी नहीं है',
+          ],
+        },
+        th: {
+          lang: 'th',
+          title: 'กระดานอักษรใหญ่',
+          placeholderDesktop: `เริ่มพิมพ์ได้เลย… (${APP_VERSION})`,
+          placeholderTouch: `แตะเพื่อพิมพ์ หรือปัดลงเพื่อดูประโยคที่ใช้บ่อย… (${APP_VERSION})`,
+          done: 'เสร็จ',
+          clear: 'ล้าง',
+          undo: 'เลิกทำ',
+          common: 'ใช้บ่อย',
+          recent: 'ล่าสุด',
+          clearRecent: 'ล้างทั้งหมด',
+          close: 'ปิด',
+          add: 'เพิ่ม',
+          addPlaceholder: 'เพิ่มประโยคที่ใช้บ่อย…',
+          pullKeep: '↓ ดึงลงต่อเพื่อเปิดประโยคที่ใช้บ่อย',
+          pullRelease: '↑ ปล่อยเพื่อเปิด ใช้บ่อย / ล่าสุด',
+          emptyCommon: 'ยังไม่มีประโยคที่ใช้บ่อย เพิ่มด้านบนหรือแตะ ★ ในหน้าล่าสุด',
+          emptyRecent: 'ยังไม่มีประวัติ ข้อความที่ล้างจะถูกบันทึกไว้ที่นี่อัตโนมัติ',
+          removeCommon: 'ลบ',
+          pinCommon: 'เพิ่มในใช้บ่อย',
+          unpinCommon: 'นำออกจากใช้บ่อย',
+          defaultCommon: [
+            'ทานข้าวหรือยังครับ/คะ?',
+            'ดื่มน้ำไหมครับ/คะ?',
+            'รู้สึกไม่สบายตรงไหนไหม?',
+            'รอสักครู่นะครับ/คะ',
+            'ได้ครับ/ค่ะ ไม่มีปัญหา',
+            'ค่อยๆ นะครับ/คะ ไม่ต้องรีบ',
+          ],
+        },
+      };
+
+      const SUPPORTED_BASES = [
+        'en', 'ja', 'ko', 'es', 'pt', 'id', 'vi',
+        'de', 'fr', 'it', 'tr', 'ru', 'ar', 'hi', 'th',
+      ];
+
+      function normalizeLocale(raw) {
+        const code = String(raw || '').trim().toLowerCase().replace('_', '-');
+        if (!code) return null;
+        if (code.startsWith('zh')) {
+          if (code.includes('hans') || code.includes('-cn') || code.includes('-sg')) {
+            return 'zh-CN';
+          }
+          return 'zh-TW';
+        }
+        const base = code.split('-')[0];
+        if (SUPPORTED_BASES.includes(base)) {
+          return base;
+        }
+        return null;
+      }
+
+      function detectLocale() {
+        try {
+          const param = new URLSearchParams(window.location.search).get('lang');
+          const fromParam = normalizeLocale(param);
+          if (fromParam) return fromParam;
+        } catch {}
+
+        const langs =
+          Array.isArray(navigator.languages) && navigator.languages.length > 0
+            ? navigator.languages
+            : [navigator.language || 'en'];
+        for (const raw of langs) {
+          const matched = normalizeLocale(raw);
+          if (matched) return matched;
+        }
+        return 'en';
+      }
+
+      const t = I18N[detectLocale()];
+
+      const app = document.getElementById('app');
+      const stage = document.getElementById('stage');
+      const board = document.getElementById('board');
+      const measurer = document.getElementById('measurer');
+      const toolbarDock = document.getElementById('toolbarDock');
+      const pullHint = document.getElementById('pullHint');
+
+      const btnDone = document.getElementById('btnDone');
+      const btnClear = document.getElementById('btnClear');
+
+      const sheetBackdrop = document.getElementById('sheetBackdrop');
+      const sheet = document.getElementById('sheet');
+      const sheetHeader = document.getElementById('sheetHeader');
+      const sheetHandle = document.getElementById('sheetHandle');
+      const tabCommon = document.getElementById('tabCommon');
+      const tabRecent = document.getElementById('tabRecent');
+      const btnClearRecent = document.getElementById('btnClearRecent');
+      const btnCloseSheet = document.getElementById('btnCloseSheet');
+      const addCommonForm = document.getElementById('addCommonForm');
+      const addCommonInput = document.getElementById('addCommonInput');
+      const btnAddCommon = document.getElementById('btnAddCommon');
+      const phraseList = document.getElementById('phraseList');
+
+      const isTouch =
+        /iPad|iPhone|iPod|Android/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      let isEditing = false;
+      let isKeyboardOpen = false;
+      let lastViewportWidth = window.innerWidth;
+      let maxViewportHeight = window.visualViewport
+        ? window.visualViewport.height
+        : window.innerHeight;
+      let isComposing = false;
+      let dimTimer = null;
+      let dismissRestoreTimer = null;
+      let ignoreFocusUntil = 0;
+      let activeTab = 'common';
+      let recentList = loadList(STORAGE_KEYS.recent, []);
+      let commonList = loadList(STORAGE_KEYS.common, t.defaultCommon);
+
+      function loadList(key, fallback) {
+        try {
+          const raw = localStorage.getItem('archive:bigTextBoard:v017:' + key);
+          if (raw === null) return [...fallback];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed.slice(0, 30) : [...fallback];
+        } catch {
+          return [...fallback];
+        }
+      }
+
+      function saveList(key, list) {
+        try {
+          localStorage.setItem('archive:bigTextBoard:v017:' + key, JSON.stringify(list));
+        } catch {}
+      }
+
+      function pushRecent(text) {
+        const cleaned = text.trim();
+        if (!cleaned) return;
+        recentList = [cleaned, ...recentList.filter((item) => item !== cleaned)].slice(0, 20);
+        saveList(STORAGE_KEYS.recent, recentList);
+      }
+
+      function toggleCommonPhrase(text) {
+        const cleaned = text.trim();
+        if (!cleaned) return;
+        if (commonList.includes(cleaned)) {
+          commonList = commonList.filter((item) => item !== cleaned);
+        } else {
+          commonList = [cleaned, ...commonList].slice(0, 30);
+        }
+        saveList(STORAGE_KEYS.common, commonList);
+        renderSheet();
+      }
+
+      function syncToolbar() {
+        const hasText = board.value.trim().length > 0;
+        // 「完成」唯一用意是收起開啟中的虛擬鍵盤；鍵盤實際沒開時絕不顯示
+        const showDone = isTouch && isEditing && (window.visualViewport ? isKeyboardOpen : true);
+        const showClear = hasText;
+
+        btnDone.style.display = showDone ? 'inline-flex' : 'none';
+        btnClear.style.display = showClear ? 'inline-flex' : 'none';
+
+        const anyVisible = showDone || showClear;
+        toolbarDock.classList.toggle('hidden', !anyVisible);
+
+        scheduleToolbarDim();
+      }
+
+      function scheduleToolbarDim() {
+        toolbarDock.classList.remove('dimmed');
+        clearTimeout(dimTimer);
+        if (board.value.trim().length > 0 && !isEditing && !sheet.classList.contains('open')) {
+          dimTimer = setTimeout(() => {
+            toolbarDock.classList.add('dimmed');
+          }, 2400);
+        }
+      }
+
+      /* 永遠自動計算能塞進可視區域的最大字體大小 */
+      function fitText() {
+        if (toolbarDock.classList.contains('hidden')) {
+          stage.style.paddingBottom = '';
+        } else {
+          const dockRect = toolbarDock.getBoundingClientRect();
+          const appRect = app.getBoundingClientRect();
+          const dockReserve = Math.max(58, Math.ceil(appRect.bottom - dockRect.top) + 6);
+          stage.style.paddingBottom = dockReserve + 'px';
+        }
+
+        const style = getComputedStyle(stage);
+        const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+        const rect = stage.getBoundingClientRect();
+        const availW = Math.max(120, rect.width - padX - 4);
+        const availH = Math.max(80, rect.height - padY - 4);
+        const text = board.value || board.placeholder;
+
+        const measureText = text.endsWith('\n') ? text + ' ' : text;
+        measurer.style.width = availW + 'px';
+        measurer.textContent = measureText;
+
+        const minSize = 24;
+        const maxSize = Math.min(Math.floor(availH * 0.88), 380);
+        let low = minSize;
+        let high = Math.max(minSize, maxSize);
+        let best = minSize;
+
+        while (low <= high) {
+          const mid = Math.floor((low + high) / 2);
+          measurer.style.fontSize = mid + 'px';
+          if (measurer.scrollHeight <= availH && measurer.scrollWidth <= availW + 2) {
+            best = mid;
+            low = mid + 1;
+          } else {
+            high = mid - 1;
+          }
+        }
+
+        board.style.fontSize = best + 'px';
+        measurer.style.fontSize = best + 'px';
+
+        const targetHeight = Math.min(availH, Math.max(measurer.scrollHeight + 4, best * 1.2));
+        board.style.height = targetHeight + 'px';
+      }
+
+      function dismissKeyboard() {
+        ignoreFocusUntil = Date.now() + 450;
+        clearTimeout(dismissRestoreTimer);
+        // iOS 在注音選字或聽寫剛結束時，單靠 blur() 常關不掉鍵盤，且按鈕消失後會把 click 穿透到下方輸入框重新叫出鍵盤
+        // 暫時設為 readOnly 強制 UIKit 收起鍵盤，並擋掉 300ms 內的穿透點擊
+        board.readOnly = true;
+        board.blur();
+        if (document.activeElement && document.activeElement !== document.body) {
+          try {
+            document.activeElement.blur();
+          } catch {}
+        }
+        isEditing = false;
+        syncToolbar();
+        dismissRestoreTimer = setTimeout(() => {
+          board.readOnly = false;
+          fitText();
+        }, 320);
+      }
+
+      function clearBoard() {
+        const current = board.value;
+        if (!current.trim()) return;
+        pushRecent(current);
+        board.value = '';
+        try {
+          localStorage.removeItem('archive:bigTextBoard:v017:' + STORAGE_KEYS.text);
+        } catch {}
+        board.readOnly = false;
+        board.focus();
+        syncToolbar();
+        fitText();
+      }
+
+      function selectPhrase(text) {
+        if (board.value.trim() && board.value.trim() !== text) {
+          pushRecent(board.value);
+        }
+        board.value = text;
+        try {
+          localStorage.setItem('archive:bigTextBoard:v017:' + STORAGE_KEYS.text, text);
+        } catch {}
+        closeSheet();
+        if (isTouch) {
+          board.blur();
+        }
+        syncToolbar();
+        fitText();
+      }
+
+      function renderSheet() {
+        const isCommon = activeTab === 'common';
+        tabCommon.classList.toggle('active', isCommon);
+        tabCommon.setAttribute('aria-selected', String(isCommon));
+        tabRecent.classList.toggle('active', !isCommon);
+        tabRecent.setAttribute('aria-selected', String(!isCommon));
+
+        addCommonForm.classList.toggle('hidden', !isCommon);
+        btnClearRecent.style.display = !isCommon && recentList.length > 0 ? 'inline-flex' : 'none';
+
+        phraseList.innerHTML = '';
+        const list = isCommon ? commonList : recentList;
+
+        if (list.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'sheet-empty';
+          empty.textContent = isCommon ? t.emptyCommon : t.emptyRecent;
+          phraseList.appendChild(empty);
+          return;
+        }
+
+        list.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'phrase-row';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'phrase-btn';
+          btn.textContent = item;
+          btn.addEventListener('click', () => selectPhrase(item));
+
+          const actionBtn = document.createElement('button');
+          actionBtn.type = 'button';
+          actionBtn.className = 'icon-btn';
+          if (isCommon) {
+            actionBtn.textContent = '✕';
+            actionBtn.title = t.removeCommon;
+            actionBtn.addEventListener('click', () => toggleCommonPhrase(item));
+          } else {
+            const pinned = commonList.includes(item);
+            actionBtn.textContent = pinned ? '★' : '☆';
+            actionBtn.title = pinned ? t.unpinCommon : t.pinCommon;
+            actionBtn.classList.toggle('pinned', pinned);
+            actionBtn.addEventListener('click', () => toggleCommonPhrase(item));
+          }
+
+          row.appendChild(btn);
+          row.appendChild(actionBtn);
+          phraseList.appendChild(row);
+        });
+      }
+
+      function openSheet(tab = activeTab) {
+        activeTab = tab;
+        board.blur();
+        renderSheet();
+        sheet.classList.add('open');
+        sheetBackdrop.classList.add('open');
+        toolbarDock.classList.remove('dimmed');
+      }
+
+      function closeSheet() {
+        sheet.classList.remove('open');
+        sheetBackdrop.classList.remove('open');
+        addCommonInput.blur();
+        scheduleToolbarDim();
+      }
+
+      function syncViewportHeight() {
+        if (window.visualViewport) {
+          const vw = window.visualViewport.width;
+          const vh = window.visualViewport.height;
+          app.style.height = vh + 'px';
+          app.style.top = window.visualViewport.offsetTop + 'px';
+
+          if (Math.abs(vw - lastViewportWidth) > 50) {
+            lastViewportWidth = vw;
+            maxViewportHeight = vh;
+          } else if (vh > maxViewportHeight) {
+            maxViewportHeight = vh;
+          }
+
+          const keyboardShrink = Math.max(window.innerHeight - vh, maxViewportHeight - vh);
+          const nextKeyboardOpen = isTouch && keyboardShrink > 110;
+          if (nextKeyboardOpen !== isKeyboardOpen) {
+            isKeyboardOpen = nextKeyboardOpen;
+            if (!isKeyboardOpen && isEditing) {
+              // iOS 手動收起鍵盤時有時不觸發 textarea blur，透過視窗高度恢復自動切回 Display 狀態
+              isEditing = false;
+              board.blur();
+            }
+            syncToolbar();
+          }
+        }
+        fitText();
+      }
+
+      // 從螢幕中間往下滑開啟「常用 / 最近」
+      let pullStartX = 0;
+      let pullStartY = 0;
+      let pullTracking = false;
+      let pullTriggered = false;
+
+      stage.addEventListener(
+        'touchstart',
+        (e) => {
+          if (sheet.classList.contains('open') || e.touches.length !== 1) return;
+          if (board.scrollTop > 0) return;
+          const t = e.touches[0];
+          const rect = stage.getBoundingClientRect();
+          const relY = (t.clientY - rect.top) / Math.max(1, rect.height);
+          // 避開最頂端系統手勢區與最底端工具列，從螢幕中段下滑觸發
+          if (relY >= 0.1 && relY <= 0.88) {
+            pullStartX = t.clientX;
+            pullStartY = t.clientY;
+            pullTracking = true;
+            pullTriggered = false;
+          }
+        },
+        { passive: true }
+      );
+
+      stage.addEventListener(
+        'touchmove',
+        (e) => {
+          if (!pullTracking || e.touches.length !== 1) return;
+          const t = e.touches[0];
+          const dx = t.clientX - pullStartX;
+          const dy = t.clientY - pullStartY;
+          if (dy < 0 || Math.abs(dx) > dy * 0.85) {
+            pullTracking = false;
+            pullHint.classList.remove('active');
+            return;
+          }
+          if (dy > 14 && board.scrollTop <= 0) {
+            e.preventDefault();
+            pullHint.classList.add('active');
+            pullTriggered = dy >= 58;
+            pullHint.textContent = pullTriggered ? t.pullRelease : t.pullKeep;
+          }
+        },
+        { passive: false }
+      );
+
+      function endPullGesture() {
+        if (!pullTracking) return;
+        const shouldOpen = pullTriggered;
+        pullTracking = false;
+        pullTriggered = false;
+        pullHint.classList.remove('active');
+        if (shouldOpen) {
+          openSheet();
+        }
+      }
+
+      stage.addEventListener('touchend', endPullGesture, { passive: true });
+      stage.addEventListener('touchcancel', endPullGesture, { passive: true });
+
+      // 在面板上往上滑關閉
+      let sheetSwipeStartY = 0;
+      let sheetSwipeActive = false;
+      [sheetHeader, sheetHandle].forEach((el) => {
+        el.addEventListener(
+          'touchstart',
+          (e) => {
+            if (e.touches.length !== 1) return;
+            sheetSwipeStartY = e.touches[0].clientY;
+            sheetSwipeActive = true;
+          },
+          { passive: true }
+        );
+        el.addEventListener(
+          'touchend',
+          (e) => {
+            if (!sheetSwipeActive || !e.changedTouches.length) return;
+            sheetSwipeActive = false;
+            const dy = e.changedTouches[0].clientY - sheetSwipeStartY;
+            if (dy < -42) closeSheet();
+          },
+          { passive: true }
+        );
+      });
+
+      // 事件綁定
+      stage.addEventListener('click', (e) => {
+        if (Date.now() < ignoreFocusUntil) return;
+        if (e.target !== board) {
+          board.focus();
+        }
+      });
+
+      board.addEventListener('focus', () => {
+        if (Date.now() < ignoreFocusUntil) {
+          board.blur();
+          return;
+        }
+        isEditing = true;
+        syncToolbar();
+        setTimeout(fitText, 60);
+      });
+
+      board.addEventListener('blur', () => {
+        isEditing = false;
+        syncToolbar();
+        setTimeout(fitText, 120);
+      });
+
+      board.addEventListener('compositionstart', () => {
+        isComposing = true;
+      });
+
+      board.addEventListener('compositionend', () => {
+        isComposing = false;
+        fitText();
+      });
+
+      board.addEventListener('input', () => {
+        try {
+          localStorage.setItem('archive:bigTextBoard:v017:' + STORAGE_KEYS.text, board.value);
+        } catch {}
+        syncToolbar();
+        fitText();
+      });
+
+      // iOS 鍵盤開啟時，按「完成」用 touchend/click 搭配 readOnly 強制收鍵盤並防止穿透點回輸入框
+      btnDone.addEventListener(
+        'touchend',
+        (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dismissKeyboard();
+        },
+        { passive: false }
+      );
+      btnDone.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dismissKeyboard();
+      });
+
+      btnClear.addEventListener('pointerdown', (e) => {
+        if (isEditing) {
+          e.preventDefault();
+          e.stopPropagation();
+          clearBoard();
+        }
+      });
+      btnClear.addEventListener('click', (e) => {
+        if (!isEditing || e.detail === 0) {
+          clearBoard();
+        }
+      });
+
+      tabCommon.addEventListener('click', () => {
+        activeTab = 'common';
+        renderSheet();
+      });
+
+      tabRecent.addEventListener('click', () => {
+        activeTab = 'recent';
+        renderSheet();
+      });
+
+      btnClearRecent.addEventListener('click', () => {
+        recentList = [];
+        saveList(STORAGE_KEYS.recent, recentList);
+        renderSheet();
+      });
+
+      btnCloseSheet.addEventListener('click', closeSheet);
+      sheetBackdrop.addEventListener('click', closeSheet);
+
+      addCommonForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = addCommonInput.value.trim();
+        if (!val) return;
+        commonList = [val, ...commonList.filter((item) => item !== val)].slice(0, 30);
+        saveList(STORAGE_KEYS.common, commonList);
+        addCommonInput.value = '';
+        renderSheet();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (sheet.classList.contains('open')) {
+            closeSheet();
+          } else if (!isComposing) {
+            clearBoard();
+          }
+        }
+      });
+
+      ['mousemove', 'touchstart'].forEach((evt) => {
+        window.addEventListener(evt, scheduleToolbarDim, { passive: true });
+      });
+
+      window.addEventListener('resize', syncViewportHeight);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportHeight);
+        window.visualViewport.addEventListener('scroll', syncViewportHeight);
+      }
+
+      // 套用語系文案
+      document.documentElement.lang = t.lang;
+      document.documentElement.dir = t.dir || 'ltr';
+      document.title = t.title;
+      board.placeholder = isTouch ? t.placeholderTouch : t.placeholderDesktop;
+      btnDone.textContent = t.done;
+      btnClear.textContent = t.clear;
+      tabCommon.textContent = t.common;
+      tabRecent.textContent = t.recent;
+      btnClearRecent.textContent = t.clearRecent;
+      btnCloseSheet.textContent = t.close;
+      btnAddCommon.textContent = t.add;
+      addCommonInput.placeholder = t.addPlaceholder;
+      pullHint.textContent = t.pullRelease;
+
+      try {
+        const savedText = localStorage.getItem('archive:bigTextBoard:v017:' + STORAGE_KEYS.text);
+        if (savedText) board.value = savedText;
+      } catch {}
+
+      syncToolbar();
+      syncViewportHeight();
+      if (!isTouch) {
+        board.focus();
+      }
+    })();
+  </script>
+
+
+
+<pre hidden>MIT License
+
+Copyright (c) 2026 peterkuo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre>
+<script>
+(function saveCopy(filename,labels) {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link=document.createElement('a');
+  link.href=location.pathname;
+  link.download=filename;
+  const help=document.getElementById('appGuide')||document.getElementById('about-pane-guide');
+  const render=()=>{
+    const lang=document.documentElement.lang;
+    link.textContent=labels[lang]||(/^zh/i.test(lang)?labels[/Hans|CN/i.test(lang)?'zh-CN':'zh-TW']:labels[lang.split('-')[0]]||labels.en);
+  };
+  render();
+  new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  link.style.cssText='display:inline-flex;align-items:center;min-height:44px;padding:0 10px;text-decoration:underline;color:inherit';
+  if (help) help.prepend(link);
+  else {
+    link.style.cssText+=';position:fixed;right:6px;bottom:6px;z-index:30;background:#fff;color:#222;border-radius:10px';
+    document.body.append(link);
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.defaultPrevented||e.altKey||e.shiftKey||e.ctrlKey===e.metaKey||e.key.toLowerCase()!=='s')return;
+    e.preventDefault();
+    if(!e.repeat)link.click();
+  },true);
+})("bigTextBoard-v017.html",{"en":"Download offline HTML","zh-TW":"下載離線版 HTML","zh-CN":"下载离线版 HTML","ja":"オフライン版 HTML を保存","ko":"오프라인 HTML 다운로드","es":"Descargar HTML sin conexión","pt":"Baixar HTML para uso offline","fr":"Télécharger le fichier HTML hors ligne","de":"HTML für die Offline-Nutzung laden","it":"Scarica HTML per l’uso offline","ru":"Скачать HTML для работы офлайн","tr":"Çevrimdışı HTML dosyasını indir","ar":"تنزيل ملف HTML للعمل دون اتصال","hi":"ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें","bn":"অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন","id":"Unduh HTML untuk penggunaan offline","vi":"Tải tệp HTML dùng ngoại tuyến","th":"ดาวน์โหลด HTML สำหรับใช้ออฟไลน์"});
+</script>
+</body>
+</html>

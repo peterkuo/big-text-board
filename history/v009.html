@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="大字對話板" />
+  <meta name="theme-color" content="#121212" />
+  <title>大字對話板</title>
+  <style>
+    :root {
+      /* iPhone Safari 閱讀器深色模式（黑底灰白字） */
+      --bg: #121212;
+      --fg: #d6d6d8;
+      --muted: rgba(214, 214, 216, 0.34);
+      --toolbar-bg: rgba(30, 30, 32, 0.88);
+      --toolbar-border: rgba(255, 255, 255, 0.12);
+      --btn-bg: rgba(255, 255, 255, 0.11);
+      --btn-hover: rgba(255, 255, 255, 0.2);
+      --btn-fg: #e5e5e7;
+      --accent: #e5e5e7;
+      --accent-fg: #121212;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --sheet-bg: rgba(24, 24, 26, 0.97);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior-y: none;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    .app {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      overscroll-behavior-y: none;
+    }
+
+    /* 下拉手勢提示條 */
+    .pull-hint {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-56px);
+      background: var(--toolbar-bg);
+      color: var(--btn-fg);
+      border: 1px solid var(--toolbar-border);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 25;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      white-space: nowrap;
+    }
+
+    .pull-hint.active {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 主顯示與輸入區 */
+    .stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+      cursor: text;
+      overflow: hidden;
+      overscroll-behavior-y: none;
+    }
+
+    #board {
+      width: 100%;
+      max-height: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--fg);
+      font-family: inherit;
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: 0.01em;
+      text-align: center;
+      caret-color: var(--fg);
+      overflow-y: auto;
+      overflow-x: hidden;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      padding: 2px 4px;
+      scrollbar-width: none;
+      overscroll-behavior-y: none;
+    }
+
+    #board::-webkit-scrollbar {
+      display: none;
+    }
+
+    #board::placeholder {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* 用於精準量測文字高度的隱藏元素 */
+    #measurer {
+      position: fixed;
+      top: -99999px;
+      left: -99999px;
+      visibility: hidden;
+      pointer-events: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      font-family: inherit;
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: 0.01em;
+      text-align: center;
+      padding: 2px 4px;
+    }
+
+    /* 底部極簡懸浮工具列（依狀態動態只顯示必要按鈕） */
+    .toolbar-dock {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      padding: 0 10px;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    .toolbar-dock.hidden {
+      display: none;
+    }
+
+    .toolbar-dock.dimmed {
+      opacity: 0.28;
+    }
+
+    .toolbar-dock:hover,
+    .toolbar-dock:focus-within {
+      opacity: 1;
+    }
+
+    .toolbar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: var(--toolbar-bg);
+      border: 1px solid var(--toolbar-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .btn.danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn.danger:hover {
+      background: var(--danger-hover);
+    }
+
+    /* 下拉「常用 / 最近」面板 */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 30;
+    }
+
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      max-height: 82vh;
+      background: var(--sheet-bg);
+      border-bottom: 1px solid var(--toolbar-border);
+      border-radius: 0 0 24px 24px;
+      color: var(--btn-fg);
+      transform: translateY(-102%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      padding: max(14px, env(safe-area-inset-top)) 16px 14px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .sheet.open {
+      transform: translateY(0);
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: rgba(229, 229, 231, 0.7);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      height: 36px;
+      padding: 0 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .sheet-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn.sm {
+      height: 36px;
+      padding: 0 14px;
+      font-size: 14px;
+    }
+
+    .add-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .add-bar.hidden {
+      display: none;
+    }
+
+    .add-input {
+      flex: 1;
+      min-width: 0;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--toolbar-border);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--btn-fg);
+      font-family: inherit;
+      font-size: 16px;
+      padding: 0 14px;
+      outline: none;
+    }
+
+    .add-input::placeholder {
+      color: var(--muted);
+    }
+
+    .phrase-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .phrase-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .phrase-btn {
+      flex: 1;
+      min-width: 0;
+      text-align: left;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      border: 1px solid var(--toolbar-border);
+      border-radius: 14px;
+      padding: 13px 15px;
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.3;
+      cursor: pointer;
+      word-break: break-word;
+      transition: background-color 0.12s ease;
+    }
+
+    .phrase-btn:active {
+      background: var(--btn-hover);
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--toolbar-border);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--btn-fg);
+      border-radius: 14px;
+      width: 46px;
+      flex-shrink: 0;
+      font-size: 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn.pinned {
+      color: #facc15;
+    }
+
+    .sheet-empty {
+      opacity: 0.55;
+      font-size: 15px;
+      text-align: center;
+      padding: 28px 12px;
+      line-height: 1.6;
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+      margin: 10px auto 2px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 640px) {
+      .stage {
+        padding: max(8px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="pull-hint" id="pullHint">↓ 放開開啟「常用 / 最近」</div>
+
+    <main class="stage" id="stage" aria-label="大字對話輸入區">
+      <!-- 每次推送到 GitHub 時，將歡迎詞版號步進 1 -->
+      <textarea
+        id="board"
+        rows="1"
+        placeholder="直接開始打字… (v9)"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        aria-label="輸入要給對方看的超大文字"
+      ></textarea>
+    </main>
+
+    <div class="toolbar-dock hidden" id="toolbarDock">
+      <div class="toolbar" role="toolbar" aria-label="控制工具列">
+        <button class="btn primary" id="btnDone" type="button" title="收起鍵盤並放大顯示" style="display:none;">
+          完成
+        </button>
+
+        <button class="btn danger" id="btnClear" type="button" title="清除畫面 (Esc)" style="display:none;">
+          清除
+        </button>
+
+        <button class="btn" id="btnUndo" type="button" title="復原上一句" style="display:none;">
+          復原
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 下拉「常用 / 最近」面板 -->
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <section class="sheet" id="sheet" aria-label="常用與最近句子">
+    <div class="sheet-header" id="sheetHeader">
+      <div class="tabs" role="tablist">
+        <button class="tab active" id="tabCommon" type="button" role="tab" aria-selected="true">常用</button>
+        <button class="tab" id="tabRecent" type="button" role="tab" aria-selected="false">最近</button>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn sm" id="btnClearRecent" type="button" style="display:none;">清空</button>
+        <button class="btn sm" id="btnCloseSheet" type="button">關閉</button>
+      </div>
+    </div>
+
+    <form class="add-bar" id="addCommonForm">
+      <input
+        class="add-input"
+        id="addCommonInput"
+        type="text"
+        placeholder="新增常用句…"
+        autocomplete="off"
+      />
+      <button class="btn primary sm" type="submit">新增</button>
+    </form>
+
+    <div class="phrase-list" id="phraseList"></div>
+    <div class="sheet-handle" id="sheetHandle" aria-hidden="true"></div>
+  </section>
+
+  <!-- 隱藏量測器 -->
+  <div id="measurer" aria-hidden="true"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEYS = {
+        text: 'bigTextBoard.currentText',
+        recent: 'bigTextBoard.history',
+        common: 'bigTextBoard.commonPhrases',
+      };
+
+      const DEFAULT_COMMON = [
+        '吃飯了嗎？',
+        '要喝水嗎？',
+        '哪裡不舒服嗎？',
+        '等我一下，馬上好',
+        '好，沒問題',
+        '慢慢來，不要急',
+      ];
+
+      const app = document.getElementById('app');
+      const stage = document.getElementById('stage');
+      const board = document.getElementById('board');
+      const measurer = document.getElementById('measurer');
+      const toolbarDock = document.getElementById('toolbarDock');
+      const pullHint = document.getElementById('pullHint');
+
+      const btnDone = document.getElementById('btnDone');
+      const btnClear = document.getElementById('btnClear');
+      const btnUndo = document.getElementById('btnUndo');
+
+      const sheetBackdrop = document.getElementById('sheetBackdrop');
+      const sheet = document.getElementById('sheet');
+      const sheetHeader = document.getElementById('sheetHeader');
+      const sheetHandle = document.getElementById('sheetHandle');
+      const tabCommon = document.getElementById('tabCommon');
+      const tabRecent = document.getElementById('tabRecent');
+      const btnClearRecent = document.getElementById('btnClearRecent');
+      const btnCloseSheet = document.getElementById('btnCloseSheet');
+      const addCommonForm = document.getElementById('addCommonForm');
+      const addCommonInput = document.getElementById('addCommonInput');
+      const phraseList = document.getElementById('phraseList');
+
+      const isTouch =
+        /iPad|iPhone|iPod|Android/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      let lastClearedText = '';
+      let isEditing = false;
+      let isComposing = false;
+      let dimTimer = null;
+      let activeTab = 'common';
+      let recentList = loadList(STORAGE_KEYS.recent, []);
+      let commonList = loadList(STORAGE_KEYS.common, DEFAULT_COMMON);
+
+      function loadList(key, fallback) {
+        try {
+          const raw = localStorage.getItem('archive:bigTextBoard:v009:' + key);
+          if (raw === null) return [...fallback];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed.slice(0, 30) : [...fallback];
+        } catch {
+          return [...fallback];
+        }
+      }
+
+      function saveList(key, list) {
+        try {
+          localStorage.setItem('archive:bigTextBoard:v009:' + key, JSON.stringify(list));
+        } catch {}
+      }
+
+      function pushRecent(text) {
+        const cleaned = text.trim();
+        if (!cleaned) return;
+        recentList = [cleaned, ...recentList.filter((item) => item !== cleaned)].slice(0, 20);
+        saveList(STORAGE_KEYS.recent, recentList);
+      }
+
+      function toggleCommonPhrase(text) {
+        const cleaned = text.trim();
+        if (!cleaned) return;
+        if (commonList.includes(cleaned)) {
+          commonList = commonList.filter((item) => item !== cleaned);
+        } else {
+          commonList = [cleaned, ...commonList].slice(0, 30);
+        }
+        saveList(STORAGE_KEYS.common, commonList);
+        renderSheet();
+      }
+
+      function syncToolbar() {
+        const hasText = board.value.trim().length > 0;
+        const showDone = isTouch && isEditing;
+        const showClear = hasText;
+        const showUndo = !hasText && lastClearedText.length > 0;
+
+        btnDone.style.display = showDone ? 'inline-flex' : 'none';
+        btnClear.style.display = showClear ? 'inline-flex' : 'none';
+        btnUndo.style.display = showUndo ? 'inline-flex' : 'none';
+
+        const anyVisible = showDone || showClear || showUndo;
+        toolbarDock.classList.toggle('hidden', !anyVisible);
+
+        scheduleToolbarDim();
+      }
+
+      function scheduleToolbarDim() {
+        toolbarDock.classList.remove('dimmed');
+        clearTimeout(dimTimer);
+        if (board.value.trim().length > 0 && !isEditing && !sheet.classList.contains('open')) {
+          dimTimer = setTimeout(() => {
+            toolbarDock.classList.add('dimmed');
+          }, 2400);
+        }
+      }
+
+      /* 永遠自動計算能塞進可視區域的最大字體大小 */
+      function fitText() {
+        if (toolbarDock.classList.contains('hidden')) {
+          stage.style.paddingBottom = '';
+        } else {
+          const dockRect = toolbarDock.getBoundingClientRect();
+          const appRect = app.getBoundingClientRect();
+          const dockReserve = Math.max(58, Math.ceil(appRect.bottom - dockRect.top) + 6);
+          stage.style.paddingBottom = dockReserve + 'px';
+        }
+
+        const style = getComputedStyle(stage);
+        const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+        const rect = stage.getBoundingClientRect();
+        const availW = Math.max(120, rect.width - padX - 4);
+        const availH = Math.max(80, rect.height - padY - 4);
+        const text = board.value || board.placeholder;
+
+        const measureText = text.endsWith('\n') ? text + ' ' : text;
+        measurer.style.width = availW + 'px';
+        measurer.textContent = measureText;
+
+        const minSize = 24;
+        const maxSize = Math.min(Math.floor(availH * 0.88), 380);
+        let low = minSize;
+        let high = Math.max(minSize, maxSize);
+        let best = minSize;
+
+        while (low <= high) {
+          const mid = Math.floor((low + high) / 2);
+          measurer.style.fontSize = mid + 'px';
+          if (measurer.scrollHeight <= availH && measurer.scrollWidth <= availW + 2) {
+            best = mid;
+            low = mid + 1;
+          } else {
+            high = mid - 1;
+          }
+        }
+
+        board.style.fontSize = best + 'px';
+        measurer.style.fontSize = best + 'px';
+
+        const targetHeight = Math.min(availH, Math.max(measurer.scrollHeight + 4, best * 1.2));
+        board.style.height = targetHeight + 'px';
+      }
+
+      function clearBoard() {
+        const current = board.value;
+        if (!current.trim()) return;
+        lastClearedText = current;
+        pushRecent(current);
+        board.value = '';
+        try {
+          localStorage.removeItem('archive:bigTextBoard:v009:' + STORAGE_KEYS.text);
+        } catch {}
+        board.focus();
+        syncToolbar();
+        fitText();
+      }
+
+      function undoClear() {
+        if (!lastClearedText) return;
+        board.value = lastClearedText;
+        lastClearedText = '';
+        try {
+          localStorage.setItem('archive:bigTextBoard:v009:' + STORAGE_KEYS.text, board.value);
+        } catch {}
+        if (isTouch) {
+          board.blur();
+        }
+        syncToolbar();
+        fitText();
+      }
+
+      function selectPhrase(text) {
+        if (board.value.trim() && board.value.trim() !== text) {
+          pushRecent(board.value);
+        }
+        board.value = text;
+        lastClearedText = '';
+        try {
+          localStorage.setItem('archive:bigTextBoard:v009:' + STORAGE_KEYS.text, text);
+        } catch {}
+        closeSheet();
+        if (isTouch) {
+          board.blur();
+        }
+        syncToolbar();
+        fitText();
+      }
+
+      function renderSheet() {
+        const isCommon = activeTab === 'common';
+        tabCommon.classList.toggle('active', isCommon);
+        tabCommon.setAttribute('aria-selected', String(isCommon));
+        tabRecent.classList.toggle('active', !isCommon);
+        tabRecent.setAttribute('aria-selected', String(!isCommon));
+
+        addCommonForm.classList.toggle('hidden', !isCommon);
+        btnClearRecent.style.display = !isCommon && recentList.length > 0 ? 'inline-flex' : 'none';
+
+        phraseList.innerHTML = '';
+        const list = isCommon ? commonList : recentList;
+
+        if (list.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'sheet-empty';
+          empty.textContent = isCommon
+            ? '還沒有常用句，可在上方輸入新增，或在「最近」裡按 ★ 收藏。'
+            : '還沒有最近紀錄。按「清除」時會自動記住剛才說過的句子。';
+          phraseList.appendChild(empty);
+          return;
+        }
+
+        list.forEach((item) => {
+          const row = document.createElement('div');
+          row.className = 'phrase-row';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'phrase-btn';
+          btn.textContent = item;
+          btn.addEventListener('click', () => selectPhrase(item));
+
+          const actionBtn = document.createElement('button');
+          actionBtn.type = 'button';
+          actionBtn.className = 'icon-btn';
+          if (isCommon) {
+            actionBtn.textContent = '✕';
+            actionBtn.title = '移除常用句';
+            actionBtn.addEventListener('click', () => toggleCommonPhrase(item));
+          } else {
+            const pinned = commonList.includes(item);
+            actionBtn.textContent = pinned ? '★' : '☆';
+            actionBtn.title = pinned ? '移出常用' : '加入常用';
+            actionBtn.classList.toggle('pinned', pinned);
+            actionBtn.addEventListener('click', () => toggleCommonPhrase(item));
+          }
+
+          row.appendChild(btn);
+          row.appendChild(actionBtn);
+          phraseList.appendChild(row);
+        });
+      }
+
+      function openSheet(tab = activeTab) {
+        activeTab = tab;
+        board.blur();
+        renderSheet();
+        sheet.classList.add('open');
+        sheetBackdrop.classList.add('open');
+        toolbarDock.classList.remove('dimmed');
+      }
+
+      function closeSheet() {
+        sheet.classList.remove('open');
+        sheetBackdrop.classList.remove('open');
+        addCommonInput.blur();
+        scheduleToolbarDim();
+      }
+
+      function syncViewportHeight() {
+        if (window.visualViewport) {
+          app.style.height = window.visualViewport.height + 'px';
+          app.style.top = window.visualViewport.offsetTop + 'px';
+        }
+        fitText();
+      }
+
+      // 從螢幕中間往下滑開啟「常用 / 最近」
+      let pullStartX = 0;
+      let pullStartY = 0;
+      let pullTracking = false;
+      let pullTriggered = false;
+
+      stage.addEventListener(
+        'touchstart',
+        (e) => {
+          if (sheet.classList.contains('open') || e.touches.length !== 1) return;
+          if (board.scrollTop > 0) return;
+          const t = e.touches[0];
+          const rect = stage.getBoundingClientRect();
+          const relY = (t.clientY - rect.top) / Math.max(1, rect.height);
+          // 避開最頂端系統手勢區與最底端工具列，從螢幕中段下滑觸發
+          if (relY >= 0.1 && relY <= 0.88) {
+            pullStartX = t.clientX;
+            pullStartY = t.clientY;
+            pullTracking = true;
+            pullTriggered = false;
+          }
+        },
+        { passive: true }
+      );
+
+      stage.addEventListener(
+        'touchmove',
+        (e) => {
+          if (!pullTracking || e.touches.length !== 1) return;
+          const t = e.touches[0];
+          const dx = t.clientX - pullStartX;
+          const dy = t.clientY - pullStartY;
+          if (dy < 0 || Math.abs(dx) > dy * 0.85) {
+            pullTracking = false;
+            pullHint.classList.remove('active');
+            return;
+          }
+          if (dy > 14 && board.scrollTop <= 0) {
+            e.preventDefault();
+            pullHint.classList.add('active');
+            pullTriggered = dy >= 58;
+            pullHint.textContent = pullTriggered
+              ? '↑ 放開開啟「常用 / 最近」'
+              : '↓ 繼續往下滑開啟「常用 / 最近」';
+          }
+        },
+        { passive: false }
+      );
+
+      function endPullGesture() {
+        if (!pullTracking) return;
+        const shouldOpen = pullTriggered;
+        pullTracking = false;
+        pullTriggered = false;
+        pullHint.classList.remove('active');
+        if (shouldOpen) {
+          openSheet();
+        }
+      }
+
+      stage.addEventListener('touchend', endPullGesture, { passive: true });
+      stage.addEventListener('touchcancel', endPullGesture, { passive: true });
+
+      // 在面板上往上滑關閉
+      let sheetSwipeStartY = 0;
+      let sheetSwipeActive = false;
+      [sheetHeader, sheetHandle].forEach((el) => {
+        el.addEventListener(
+          'touchstart',
+          (e) => {
+            if (e.touches.length !== 1) return;
+            sheetSwipeStartY = e.touches[0].clientY;
+            sheetSwipeActive = true;
+          },
+          { passive: true }
+        );
+        el.addEventListener(
+          'touchend',
+          (e) => {
+            if (!sheetSwipeActive || !e.changedTouches.length) return;
+            sheetSwipeActive = false;
+            const dy = e.changedTouches[0].clientY - sheetSwipeStartY;
+            if (dy < -42) closeSheet();
+          },
+          { passive: true }
+        );
+      });
+
+      // 事件綁定
+      stage.addEventListener('click', (e) => {
+        if (e.target !== board) {
+          board.focus();
+        }
+      });
+
+      board.addEventListener('focus', () => {
+        isEditing = true;
+        syncToolbar();
+        setTimeout(fitText, 60);
+      });
+
+      board.addEventListener('blur', () => {
+        isEditing = false;
+        syncToolbar();
+        setTimeout(fitText, 120);
+      });
+
+      board.addEventListener('compositionstart', () => {
+        isComposing = true;
+      });
+
+      board.addEventListener('compositionend', () => {
+        isComposing = false;
+        fitText();
+      });
+
+      board.addEventListener('input', () => {
+        if (board.value.trim().length > 0 && lastClearedText) {
+          lastClearedText = '';
+        }
+        try {
+          localStorage.setItem('archive:bigTextBoard:v009:' + STORAGE_KEYS.text, board.value);
+        } catch {}
+        syncToolbar();
+        fitText();
+      });
+
+      // iOS 鍵盤開啟時，按工具列按鈕若等 click 會先觸發 textarea blur 導致鍵盤收起、按鈕移位而要按兩次
+      btnDone.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        board.blur();
+      });
+      btnDone.addEventListener('click', (e) => {
+        if (e.detail === 0) board.blur();
+      });
+
+      btnUndo.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        undoClear();
+      });
+      btnUndo.addEventListener('click', (e) => {
+        if (e.detail === 0) undoClear();
+      });
+
+      btnClear.addEventListener('pointerdown', (e) => {
+        if (isEditing) {
+          e.preventDefault();
+          clearBoard();
+        }
+      });
+      btnClear.addEventListener('click', (e) => {
+        if (!isEditing || e.detail === 0) {
+          clearBoard();
+        }
+      });
+
+      tabCommon.addEventListener('click', () => {
+        activeTab = 'common';
+        renderSheet();
+      });
+
+      tabRecent.addEventListener('click', () => {
+        activeTab = 'recent';
+        renderSheet();
+      });
+
+      btnClearRecent.addEventListener('click', () => {
+        recentList = [];
+        saveList(STORAGE_KEYS.recent, recentList);
+        renderSheet();
+      });
+
+      btnCloseSheet.addEventListener('click', closeSheet);
+      sheetBackdrop.addEventListener('click', closeSheet);
+
+      addCommonForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = addCommonInput.value.trim();
+        if (!val) return;
+        commonList = [val, ...commonList.filter((item) => item !== val)].slice(0, 30);
+        saveList(STORAGE_KEYS.common, commonList);
+        addCommonInput.value = '';
+        renderSheet();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (sheet.classList.contains('open')) {
+            closeSheet();
+          } else if (!isComposing) {
+            clearBoard();
+          }
+        }
+      });
+
+      ['mousemove', 'touchstart'].forEach((evt) => {
+        window.addEventListener(evt, scheduleToolbarDim, { passive: true });
+      });
+
+      window.addEventListener('resize', syncViewportHeight);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportHeight);
+        window.visualViewport.addEventListener('scroll', syncViewportHeight);
+      }
+
+      // 初始化
+      if (isTouch) {
+        board.placeholder = '點這裡輸入，或往下滑看常用句… (v9)';
+      }
+
+      try {
+        const savedText = localStorage.getItem('archive:bigTextBoard:v009:' + STORAGE_KEYS.text);
+        if (savedText) board.value = savedText;
+      } catch {}
+
+      syncToolbar();
+      syncViewportHeight();
+      if (!isTouch) {
+        board.focus();
+      }
+    })();
+  </script>
+
+
+<pre hidden>MIT License
+
+Copyright (c) 2026 peterkuo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre>
+<script>
+(function saveCopy(filename,labels) {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link=document.createElement('a');
+  link.href=location.pathname;
+  link.download=filename;
+  const help=document.getElementById('appGuide')||document.getElementById('about-pane-guide');
+  const render=()=>{
+    const lang=document.documentElement.lang;
+    link.textContent=labels[lang]||(/^zh/i.test(lang)?labels[/Hans|CN/i.test(lang)?'zh-CN':'zh-TW']:labels[lang.split('-')[0]]||labels.en);
+  };
+  render();
+  new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  link.style.cssText='display:inline-flex;align-items:center;min-height:44px;padding:0 10px;text-decoration:underline;color:inherit';
+  if (help) help.prepend(link);
+  else {
+    link.style.cssText+=';position:fixed;right:6px;bottom:6px;z-index:30;background:#fff;color:#222;border-radius:10px';
+    document.body.append(link);
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.defaultPrevented||e.altKey||e.shiftKey||e.ctrlKey===e.metaKey||e.key.toLowerCase()!=='s')return;
+    e.preventDefault();
+    if(!e.repeat)link.click();
+  },true);
+})("bigTextBoard-v009.html",{"en":"Download offline HTML","zh-TW":"下載離線版 HTML","zh-CN":"下载离线版 HTML","ja":"オフライン版 HTML を保存","ko":"오프라인 HTML 다운로드","es":"Descargar HTML sin conexión","pt":"Baixar HTML para uso offline","fr":"Télécharger le fichier HTML hors ligne","de":"HTML für die Offline-Nutzung laden","it":"Scarica HTML per l’uso offline","ru":"Скачать HTML для работы офлайн","tr":"Çevrimdışı HTML dosyasını indir","ar":"تنزيل ملف HTML للعمل دون اتصال","hi":"ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें","bn":"অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন","id":"Unduh HTML untuk penggunaan offline","vi":"Tải tệp HTML dùng ngoại tuyến","th":"ดาวน์โหลด HTML สำหรับใช้ออฟไลน์"});
+</script>
+</body>
+</html>

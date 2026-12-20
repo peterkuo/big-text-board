@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="大字對話板" />
+  <meta name="theme-color" content="#121212" />
+  <title>大字對話板</title>
+  <style>
+    :root {
+      /* iPhone Safari 閱讀器深色模式（黑底灰白字） */
+      --bg: #121212;
+      --fg: #d6d6d8;
+      --muted: rgba(214, 214, 216, 0.34);
+      --toolbar-bg: rgba(30, 30, 32, 0.88);
+      --toolbar-border: rgba(255, 255, 255, 0.12);
+      --btn-bg: rgba(255, 255, 255, 0.11);
+      --btn-hover: rgba(255, 255, 255, 0.2);
+      --btn-fg: #e5e5e7;
+      --accent: #e5e5e7;
+      --accent-fg: #121212;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    .app {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 主顯示與輸入區 */
+    .stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+      cursor: text;
+      overflow: hidden;
+    }
+
+    #board {
+      width: 100%;
+      max-height: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--fg);
+      font-family: inherit;
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: 0.01em;
+      text-align: center;
+      caret-color: var(--fg);
+      overflow-y: auto;
+      overflow-x: hidden;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      padding: 2px 4px;
+      scrollbar-width: none;
+    }
+
+    #board::-webkit-scrollbar {
+      display: none;
+    }
+
+    #board::placeholder {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* 用於精準量測文字高度的隱藏元素 */
+    #measurer {
+      position: fixed;
+      top: -99999px;
+      left: -99999px;
+      visibility: hidden;
+      pointer-events: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      font-family: inherit;
+      font-weight: 700;
+      line-height: 1.16;
+      letter-spacing: 0.01em;
+      text-align: center;
+      padding: 2px 4px;
+    }
+
+    /* 底部極簡懸浮工具列（依狀態動態只顯示必要按鈕） */
+    .toolbar-dock {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      padding: 0 10px;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    .toolbar-dock.hidden {
+      display: none;
+    }
+
+    .toolbar-dock.dimmed {
+      opacity: 0.28;
+    }
+
+    .toolbar-dock:hover,
+    .toolbar-dock:focus-within {
+      opacity: 1;
+    }
+
+    .toolbar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: var(--toolbar-bg);
+      border: 1px solid var(--toolbar-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .btn.danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn.danger:hover {
+      background: var(--danger-hover);
+    }
+
+    @media (max-width: 640px) {
+      .stage {
+        padding: max(8px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <main class="stage" id="stage" aria-label="大字對話輸入區">
+      <!-- 每次推送到 GitHub 時，將歡迎詞版號步進 1 -->
+      <textarea
+        id="board"
+        rows="1"
+        placeholder="直接開始打字… (v8)"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        aria-label="輸入要給對方看的超大文字"
+      ></textarea>
+    </main>
+
+    <div class="toolbar-dock hidden" id="toolbarDock">
+      <div class="toolbar" role="toolbar" aria-label="控制工具列">
+        <button class="btn primary" id="btnDone" type="button" title="收起鍵盤並放大顯示" style="display:none;">
+          完成
+        </button>
+
+        <button class="btn danger" id="btnClear" type="button" title="清除畫面 (Esc)" style="display:none;">
+          清除
+        </button>
+
+        <button class="btn" id="btnUndo" type="button" title="復原上一句" style="display:none;">
+          復原
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隱藏量測器 -->
+  <div id="measurer" aria-hidden="true"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY_TEXT = 'bigTextBoard.currentText';
+
+      const app = document.getElementById('app');
+      const stage = document.getElementById('stage');
+      const board = document.getElementById('board');
+      const measurer = document.getElementById('measurer');
+      const toolbarDock = document.getElementById('toolbarDock');
+
+      const btnDone = document.getElementById('btnDone');
+      const btnClear = document.getElementById('btnClear');
+      const btnUndo = document.getElementById('btnUndo');
+
+      const isTouch =
+        /iPad|iPhone|iPod|Android/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      let lastClearedText = '';
+      let isEditing = false;
+      let isComposing = false;
+      let dimTimer = null;
+
+      function syncToolbar() {
+        const hasText = board.value.trim().length > 0;
+        const showDone = isTouch && isEditing;
+        const showClear = hasText;
+        const showUndo = !hasText && lastClearedText.length > 0;
+
+        btnDone.style.display = showDone ? 'inline-flex' : 'none';
+        btnClear.style.display = showClear ? 'inline-flex' : 'none';
+        btnUndo.style.display = showUndo ? 'inline-flex' : 'none';
+
+        const anyVisible = showDone || showClear || showUndo;
+        toolbarDock.classList.toggle('hidden', !anyVisible);
+
+        scheduleToolbarDim();
+      }
+
+      function scheduleToolbarDim() {
+        toolbarDock.classList.remove('dimmed');
+        clearTimeout(dimTimer);
+        if (board.value.trim().length > 0 && !isEditing) {
+          dimTimer = setTimeout(() => {
+            toolbarDock.classList.add('dimmed');
+          }, 2400);
+        }
+      }
+
+      /* 永遠自動計算能塞進可視區域的最大字體大小 */
+      function fitText() {
+        if (toolbarDock.classList.contains('hidden')) {
+          stage.style.paddingBottom = '';
+        } else {
+          const dockRect = toolbarDock.getBoundingClientRect();
+          const appRect = app.getBoundingClientRect();
+          const dockReserve = Math.max(58, Math.ceil(appRect.bottom - dockRect.top) + 6);
+          stage.style.paddingBottom = dockReserve + 'px';
+        }
+
+        const style = getComputedStyle(stage);
+        const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+        const rect = stage.getBoundingClientRect();
+        const availW = Math.max(120, rect.width - padX - 4);
+        const availH = Math.max(80, rect.height - padY - 4);
+        const text = board.value || board.placeholder;
+
+        const measureText = text.endsWith('\n') ? text + ' ' : text;
+        measurer.style.width = availW + 'px';
+        measurer.textContent = measureText;
+
+        const minSize = 24;
+        const maxSize = Math.min(Math.floor(availH * 0.88), 380);
+        let low = minSize;
+        let high = Math.max(minSize, maxSize);
+        let best = minSize;
+
+        while (low <= high) {
+          const mid = Math.floor((low + high) / 2);
+          measurer.style.fontSize = mid + 'px';
+          if (measurer.scrollHeight <= availH && measurer.scrollWidth <= availW + 2) {
+            best = mid;
+            low = mid + 1;
+          } else {
+            high = mid - 1;
+          }
+        }
+
+        board.style.fontSize = best + 'px';
+        measurer.style.fontSize = best + 'px';
+
+        const targetHeight = Math.min(availH, Math.max(measurer.scrollHeight + 4, best * 1.2));
+        board.style.height = targetHeight + 'px';
+      }
+
+      function clearBoard() {
+        const current = board.value;
+        if (!current.trim()) return;
+        lastClearedText = current;
+        board.value = '';
+        try {
+          localStorage.removeItem('archive:bigTextBoard:v008:' + STORAGE_KEY_TEXT);
+        } catch {}
+        board.focus();
+        syncToolbar();
+        fitText();
+      }
+
+      function undoClear() {
+        if (!lastClearedText) return;
+        board.value = lastClearedText;
+        lastClearedText = '';
+        try {
+          localStorage.setItem('archive:bigTextBoard:v008:' + STORAGE_KEY_TEXT, board.value);
+        } catch {}
+        if (isTouch) {
+          board.blur();
+        }
+        syncToolbar();
+        fitText();
+      }
+
+      function syncViewportHeight() {
+        if (window.visualViewport) {
+          app.style.height = window.visualViewport.height + 'px';
+          app.style.top = window.visualViewport.offsetTop + 'px';
+        }
+        fitText();
+      }
+
+      // 事件綁定
+      stage.addEventListener('click', (e) => {
+        if (e.target !== board) {
+          board.focus();
+        }
+      });
+
+      board.addEventListener('focus', () => {
+        isEditing = true;
+        syncToolbar();
+        setTimeout(fitText, 60);
+      });
+
+      board.addEventListener('blur', () => {
+        isEditing = false;
+        syncToolbar();
+        setTimeout(fitText, 120);
+      });
+
+      board.addEventListener('compositionstart', () => {
+        isComposing = true;
+      });
+
+      board.addEventListener('compositionend', () => {
+        isComposing = false;
+        fitText();
+      });
+
+      board.addEventListener('input', () => {
+        if (board.value.trim().length > 0 && lastClearedText) {
+          lastClearedText = '';
+        }
+        try {
+          localStorage.setItem('archive:bigTextBoard:v008:' + STORAGE_KEY_TEXT, board.value);
+        } catch {}
+        syncToolbar();
+        fitText();
+      });
+
+      // iOS 鍵盤開啟時，按工具列按鈕若等 click 會先觸發 textarea blur 導致鍵盤收起、按鈕移位而要按兩次
+      btnDone.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        board.blur();
+      });
+      btnDone.addEventListener('click', (e) => {
+        if (e.detail === 0) board.blur();
+      });
+
+      btnUndo.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        undoClear();
+      });
+      btnUndo.addEventListener('click', (e) => {
+        if (e.detail === 0) undoClear();
+      });
+
+      btnClear.addEventListener('pointerdown', (e) => {
+        if (isEditing) {
+          e.preventDefault();
+          clearBoard();
+        }
+      });
+      btnClear.addEventListener('click', (e) => {
+        if (!isEditing || e.detail === 0) {
+          clearBoard();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !isComposing) {
+          clearBoard();
+        }
+      });
+
+      ['mousemove', 'touchstart'].forEach((evt) => {
+        window.addEventListener(evt, scheduleToolbarDim, { passive: true });
+      });
+
+      window.addEventListener('resize', syncViewportHeight);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportHeight);
+        window.visualViewport.addEventListener('scroll', syncViewportHeight);
+      }
+
+      // 初始化
+      if (isTouch) {
+        board.placeholder = '點這裡輸入，或用鍵盤 🎙️ 說話… (v8)';
+      }
+
+      try {
+        const savedText = localStorage.getItem('archive:bigTextBoard:v008:' + STORAGE_KEY_TEXT);
+        if (savedText) board.value = savedText;
+      } catch {}
+
+      syncToolbar();
+      syncViewportHeight();
+      if (!isTouch) {
+        board.focus();
+      }
+    })();
+  </script>
+
+
+<pre hidden>MIT License
+
+Copyright (c) 2026 peterkuo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre>
+<script>
+(function saveCopy(filename,labels) {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link=document.createElement('a');
+  link.href=location.pathname;
+  link.download=filename;
+  const help=document.getElementById('appGuide')||document.getElementById('about-pane-guide');
+  const render=()=>{
+    const lang=document.documentElement.lang;
+    link.textContent=labels[lang]||(/^zh/i.test(lang)?labels[/Hans|CN/i.test(lang)?'zh-CN':'zh-TW']:labels[lang.split('-')[0]]||labels.en);
+  };
+  render();
+  new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  link.style.cssText='display:inline-flex;align-items:center;min-height:44px;padding:0 10px;text-decoration:underline;color:inherit';
+  if (help) help.prepend(link);
+  else {
+    link.style.cssText+=';position:fixed;right:6px;bottom:6px;z-index:30;background:#fff;color:#222;border-radius:10px';
+    document.body.append(link);
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.defaultPrevented||e.altKey||e.shiftKey||e.ctrlKey===e.metaKey||e.key.toLowerCase()!=='s')return;
+    e.preventDefault();
+    if(!e.repeat)link.click();
+  },true);
+})("bigTextBoard-v008.html",{"en":"Download offline HTML","zh-TW":"下載離線版 HTML","zh-CN":"下载离线版 HTML","ja":"オフライン版 HTML を保存","ko":"오프라인 HTML 다운로드","es":"Descargar HTML sin conexión","pt":"Baixar HTML para uso offline","fr":"Télécharger le fichier HTML hors ligne","de":"HTML für die Offline-Nutzung laden","it":"Scarica HTML per l’uso offline","ru":"Скачать HTML для работы офлайн","tr":"Çevrimdışı HTML dosyasını indir","ar":"تنزيل ملف HTML للعمل دون اتصال","hi":"ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें","bn":"অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন","id":"Unduh HTML untuk penggunaan offline","vi":"Tải tệp HTML dùng ngoại tuyến","th":"ดาวน์โหลด HTML สำหรับใช้ออฟไลน์"});
+</script>
+</body>
+</html>

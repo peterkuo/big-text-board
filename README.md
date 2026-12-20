@@ -104,3 +104,7 @@ Speaking face-to-face with seniors, people who are hard of hearing, or anyone in
 ## Home Screen names
 
 The suggested Home Screen name follows the current interface language. After editing `homeNames` in `index.html` or the base manifest, run `node tools/home.mjs` to refresh the 18 static manifests.
+
+## Version history
+
+Open Help (?) and expand **Version history** while online to open a previous release in a new tab or download its standalone HTML. The three latest older releases appear first. Saved settings stay separate. Older builds are fixed and do not get updates. For a confirmed release, run `node tools/publish.mjs` on a clean main branch after verifying the previous deployment. The publisher archives that release before incrementing the version. See [handoff](docs/HANDOFF.md).

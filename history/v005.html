@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="大字對話板" />
+  <meta name="theme-color" content="#121212" />
+  <title>大字對話板</title>
+  <style>
+    :root {
+      /* iPhone Safari 閱讀器深色模式（黑底灰白字） */
+      --bg: #121212;
+      --fg: #d6d6d8;
+      --muted: rgba(214, 214, 216, 0.34);
+      --toolbar-bg: rgba(30, 30, 32, 0.9);
+      --toolbar-border: rgba(255, 255, 255, 0.12);
+      --btn-bg: rgba(255, 255, 255, 0.09);
+      --btn-hover: rgba(255, 255, 255, 0.17);
+      --btn-fg: #e5e5e7;
+      --accent: #e5e5e7;
+      --accent-fg: #121212;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --drawer-bg: rgba(24, 24, 26, 0.97);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    .app {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 主顯示與輸入區 */
+    .stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(28px, env(safe-area-inset-top)) 32px 104px;
+      cursor: text;
+      overflow: hidden;
+    }
+
+    #board {
+      width: 100%;
+      max-height: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: var(--fg);
+      font-family: inherit;
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: 0.02em;
+      text-align: center;
+      caret-color: var(--fg);
+      overflow-y: auto;
+      overflow-x: hidden;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      padding: 4px 8px;
+      scrollbar-width: none;
+    }
+
+    #board::-webkit-scrollbar {
+      display: none;
+    }
+
+    #board::placeholder {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* 用於精準量測文字高度的隱藏元素 */
+    #measurer {
+      position: fixed;
+      top: -99999px;
+      left: -99999px;
+      visibility: hidden;
+      pointer-events: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      font-family: inherit;
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: 0.02em;
+      text-align: center;
+      padding: 4px 8px;
+    }
+
+    /* 底部極簡懸浮工具列 */
+    .toolbar-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      padding: 0 14px;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.25s ease;
+    }
+
+    .toolbar-dock.dimmed {
+      opacity: 0.3;
+    }
+
+    .toolbar-dock:hover,
+    .toolbar-dock:focus-within {
+      opacity: 1;
+    }
+
+    .toolbar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--toolbar-bg);
+      border: 1px solid var(--toolbar-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 28px rgba(31, 26, 20, 0.12);
+      max-width: 100%;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background-color 0.15s ease, transform 0.1s ease, color 0.15s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .btn.danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn.danger:hover {
+      background: var(--danger-hover);
+    }
+
+    /* 歷史紀錄抽屜 */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 26, 20, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 30;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(380px, 90vw);
+      background: var(--drawer-bg);
+      border-left: 1px solid var(--toolbar-border);
+      color: var(--btn-fg);
+      transform: translateX(100%);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .drawer-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+
+    .history-item {
+      width: 100%;
+      text-align: left;
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      border: 1px solid var(--toolbar-border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+      word-break: break-word;
+    }
+
+    .history-item:hover {
+      background: var(--btn-hover);
+    }
+
+    .history-empty {
+      opacity: 0.55;
+      font-size: 15px;
+      text-align: center;
+      margin-top: 40px;
+      line-height: 1.6;
+    }
+
+    /* 提示吐司 */
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--toolbar-bg);
+      color: var(--btn-fg);
+      border: 1px solid var(--toolbar-border);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 40;
+      backdrop-filter: blur(10px);
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .stage {
+        padding: max(20px, env(safe-area-inset-top)) 16px calc(136px + env(safe-area-inset-bottom));
+      }
+      .toolbar {
+        gap: 6px;
+        padding: 8px 10px;
+      }
+      .btn {
+        height: 42px;
+        padding: 0 13px;
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <main class="stage" id="stage" aria-label="大字對話輸入區">
+      <!-- 每次推送到 GitHub 時，將歡迎詞版號步進 1 -->
+      <textarea
+        id="board"
+        rows="1"
+        placeholder="直接開始打字… (v5)"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+        aria-label="輸入要給對方看的超大文字"
+      ></textarea>
+    </main>
+
+    <div class="toolbar-dock" id="toolbarDock">
+      <div class="toolbar" role="toolbar" aria-label="控制工具列">
+        <button class="btn active" id="btnDone" type="button" title="收起鍵盤並放大顯示" style="display:none;">
+          完成
+        </button>
+
+        <button class="btn danger" id="btnClear" type="button" title="清除畫面 (Esc)">
+          清除
+        </button>
+
+        <button class="btn" id="btnUndo" type="button" title="復原上一句" style="display:none;">
+          復原
+        </button>
+
+        <button class="btn" id="btnHistory" type="button" title="最近說過的句子">
+          紀錄
+        </button>
+
+        <button class="btn" id="btnFullscreen" type="button" title="切換全螢幕">
+          全螢幕
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隱藏量測器 -->
+  <div id="measurer" aria-hidden="true"></div>
+
+  <!-- 歷史紀錄側邊欄 -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer" aria-label="最近對話紀錄">
+    <div class="drawer-header">
+      <h2 class="drawer-title">最近對話紀錄</h2>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" id="btnClearHistory" type="button">清空</button>
+        <button class="btn" id="btnCloseDrawer" type="button">關閉</button>
+      </div>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEYS = {
+        history: 'bigTextBoard.history',
+        text: 'bigTextBoard.currentText',
+        lastCleared: 'bigTextBoard.lastClearedText',
+      };
+
+      const app = document.getElementById('app');
+      const stage = document.getElementById('stage');
+      const board = document.getElementById('board');
+      const measurer = document.getElementById('measurer');
+      const toolbarDock = document.getElementById('toolbarDock');
+
+      const btnDone = document.getElementById('btnDone');
+      const btnClear = document.getElementById('btnClear');
+      const btnUndo = document.getElementById('btnUndo');
+      const btnHistory = document.getElementById('btnHistory');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+
+      const drawerBackdrop = document.getElementById('drawerBackdrop');
+      const drawer = document.getElementById('drawer');
+      const historyList = document.getElementById('historyList');
+      const btnCloseDrawer = document.getElementById('btnCloseDrawer');
+      const btnClearHistory = document.getElementById('btnClearHistory');
+      const toast = document.getElementById('toast');
+
+      let lastClearedText = '';
+      let isComposing = false;
+      let dimTimer = null;
+      let toastTimer = null;
+      let history = loadHistory();
+
+      const isIOS =
+        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem('archive:bigTextBoard:v005:' + STORAGE_KEYS.history);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed.slice(0, 30) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem('archive:bigTextBoard:v005:' + STORAGE_KEYS.history, JSON.stringify(history));
+        } catch {}
+      }
+
+      function pushHistory(text) {
+        const cleaned = text.trim();
+        if (!cleaned) return;
+        history = [cleaned, ...history.filter((item) => item !== cleaned)].slice(0, 30);
+        saveHistory();
+      }
+
+      function showToast(message, duration = 2000) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('show');
+        }, duration);
+      }
+
+      function scheduleToolbarDim() {
+        toolbarDock.classList.remove('dimmed');
+        clearTimeout(dimTimer);
+        if (
+          board.value.trim().length > 0 &&
+          !drawer.classList.contains('open')
+        ) {
+          dimTimer = setTimeout(() => {
+            toolbarDock.classList.add('dimmed');
+          }, 2600);
+        }
+      }
+
+      /* 永遠自動計算能塞進可視區域的最大字體大小 */
+      function fitText() {
+        const style = getComputedStyle(stage);
+        const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+        const rect = stage.getBoundingClientRect();
+        const availW = Math.max(120, rect.width - padX - 12);
+        const availH = Math.max(80, rect.height - padY - 12);
+        const text = board.value || board.placeholder;
+
+        const measureText = text.endsWith('\n') ? text + ' ' : text;
+        measurer.style.width = availW + 'px';
+        measurer.textContent = measureText;
+
+        const minSize = 24;
+        const maxSize = Math.min(Math.floor(availH * 0.72), 260);
+        let low = minSize;
+        let high = Math.max(minSize, maxSize);
+        let best = minSize;
+
+        while (low <= high) {
+          const mid = Math.floor((low + high) / 2);
+          measurer.style.fontSize = mid + 'px';
+          if (measurer.scrollHeight <= availH && measurer.scrollWidth <= availW + 2) {
+            best = mid;
+            low = mid + 1;
+          } else {
+            high = mid - 1;
+          }
+        }
+
+        board.style.fontSize = best + 'px';
+        measurer.style.fontSize = best + 'px';
+
+        const targetHeight = Math.min(availH, Math.max(measurer.scrollHeight + 8, best * 1.32));
+        board.style.height = targetHeight + 'px';
+      }
+
+      function clearBoard() {
+        const current = board.value;
+        if (!current.trim()) {
+          board.value = '';
+          board.focus();
+          fitText();
+          return;
+        }
+        lastClearedText = current;
+        pushHistory(current);
+        board.value = '';
+        try {
+          localStorage.removeItem('archive:bigTextBoard:v005:' + STORAGE_KEYS.text);
+          sessionStorage.setItem('archive:bigTextBoard:v005:' + STORAGE_KEYS.lastCleared, lastClearedText);
+        } catch {}
+        btnUndo.style.display = 'inline-flex';
+        fitText();
+        board.focus();
+        scheduleToolbarDim();
+      }
+
+      function undoClear() {
+        if (!lastClearedText) return;
+        board.value = lastClearedText;
+        lastClearedText = '';
+        btnUndo.style.display = 'none';
+        try {
+          localStorage.setItem('archive:bigTextBoard:v005:' + STORAGE_KEYS.text, board.value);
+          sessionStorage.removeItem('archive:bigTextBoard:v005:' + STORAGE_KEYS.lastCleared);
+        } catch {}
+        fitText();
+        board.focus();
+        scheduleToolbarDim();
+      }
+
+      function renderHistory() {
+        historyList.innerHTML = '';
+        if (history.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'history-empty';
+          empty.textContent = '目前還沒有紀錄。\n按「清除」時會自動記住剛才說過的句子，方便隨時再次顯示。';
+          historyList.appendChild(empty);
+          return;
+        }
+        history.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'history-item';
+          btn.textContent = item;
+          btn.addEventListener('click', () => {
+            if (board.value.trim() && board.value.trim() !== item) {
+              pushHistory(board.value);
+            }
+            board.value = item;
+            try {
+              localStorage.setItem('archive:bigTextBoard:v005:' + STORAGE_KEYS.text, item);
+            } catch {}
+            closeDrawer();
+            fitText();
+            board.focus();
+            scheduleToolbarDim();
+          });
+          historyList.appendChild(btn);
+        });
+      }
+
+      function openDrawer() {
+        renderHistory();
+        drawer.classList.add('open');
+        drawerBackdrop.classList.add('open');
+        toolbarDock.classList.remove('dimmed');
+      }
+
+      function closeDrawer() {
+        drawer.classList.remove('open');
+        drawerBackdrop.classList.remove('open');
+        scheduleToolbarDim();
+      }
+
+      const isStandalone =
+        window.navigator.standalone === true ||
+        window.matchMedia('(display-mode: standalone)').matches;
+
+      function getFullscreenElement() {
+        return document.fullscreenElement || document.webkitFullscreenElement || null;
+      }
+
+      function canUseFullscreen() {
+        const el = document.documentElement;
+        return Boolean(
+          (document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+            (el.requestFullscreen || el.webkitRequestFullscreen)
+        );
+      }
+
+      async function toggleFullscreen() {
+        if (!canUseFullscreen()) {
+          showToast('iPhone 請點底部「分享」→「加入主畫面」，從桌面打開就是全螢幕', 4200);
+          return;
+        }
+        try {
+          if (!getFullscreenElement()) {
+            const el = document.documentElement;
+            if (el.requestFullscreen) {
+              await el.requestFullscreen();
+            } else if (el.webkitRequestFullscreen) {
+              el.webkitRequestFullscreen();
+            }
+          } else {
+            if (document.exitFullscreen) {
+              await document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+              document.webkitExitFullscreen();
+            }
+          }
+        } catch {
+          showToast('iPhone 請點底部「分享」→「加入主畫面」，從桌面打開就是全螢幕', 4200);
+        }
+      }
+
+      function syncFullscreenBtn() {
+        if (isStandalone) {
+          btnFullscreen.style.display = 'none';
+          return;
+        }
+        const isFs = Boolean(getFullscreenElement());
+        btnFullscreen.classList.toggle('active', isFs);
+        btnFullscreen.textContent = isFs ? '退出全螢幕' : '全螢幕';
+      }
+
+      function syncViewportHeight() {
+        if (window.visualViewport) {
+          app.style.height = window.visualViewport.height + 'px';
+          app.style.top = window.visualViewport.offsetTop + 'px';
+        }
+        fitText();
+      }
+
+      // 事件綁定
+      stage.addEventListener('click', (e) => {
+        if (e.target !== board) {
+          board.focus();
+        }
+      });
+
+      board.addEventListener('compositionstart', () => {
+        isComposing = true;
+      });
+
+      board.addEventListener('compositionend', () => {
+        isComposing = false;
+        fitText();
+      });
+
+      board.addEventListener('input', () => {
+        if (board.value.trim().length > 0 && lastClearedText) {
+          btnUndo.style.display = 'none';
+        }
+        try {
+          localStorage.setItem('archive:bigTextBoard:v005:' + STORAGE_KEYS.text, board.value);
+        } catch {}
+        fitText();
+        scheduleToolbarDim();
+      });
+
+      btnDone.addEventListener('click', () => {
+        board.blur();
+        setTimeout(fitText, 120);
+        scheduleToolbarDim();
+      });
+
+      if (isIOS) {
+        board.placeholder = '點這裡輸入，或用鍵盤右下角 🎙️ 說話… (v5)';
+        board.addEventListener('focus', () => {
+          btnDone.style.display = 'inline-flex';
+          toolbarDock.classList.remove('dimmed');
+          clearTimeout(dimTimer);
+        });
+        board.addEventListener('blur', () => {
+          btnDone.style.display = 'none';
+          setTimeout(fitText, 120);
+          scheduleToolbarDim();
+        });
+      }
+
+      btnClear.addEventListener('click', clearBoard);
+      btnUndo.addEventListener('click', undoClear);
+      btnHistory.addEventListener('click', openDrawer);
+      btnCloseDrawer.addEventListener('click', closeDrawer);
+      drawerBackdrop.addEventListener('click', closeDrawer);
+
+      btnClearHistory.addEventListener('click', () => {
+        history = [];
+        saveHistory();
+        renderHistory();
+        showToast('已清空紀錄');
+      });
+
+      btnFullscreen.addEventListener('click', toggleFullscreen);
+      ['fullscreenchange', 'webkitfullscreenchange'].forEach((evt) => {
+        document.addEventListener(evt, () => {
+          syncFullscreenBtn();
+          setTimeout(fitText, 60);
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (drawer.classList.contains('open')) {
+            closeDrawer();
+          } else if (!isComposing) {
+            clearBoard();
+          }
+        }
+      });
+
+      ['mousemove', 'touchstart'].forEach((evt) => {
+        window.addEventListener(evt, scheduleToolbarDim, { passive: true });
+      });
+
+      window.addEventListener('resize', syncViewportHeight);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportHeight);
+        window.visualViewport.addEventListener('scroll', syncViewportHeight);
+      }
+
+      // 初始化
+      try {
+        const savedText = localStorage.getItem('archive:bigTextBoard:v005:' + STORAGE_KEYS.text);
+        if (savedText) board.value = savedText;
+        const savedCleared = sessionStorage.getItem('archive:bigTextBoard:v005:' + STORAGE_KEYS.lastCleared);
+        if (savedCleared && !board.value.trim()) {
+          lastClearedText = savedCleared;
+          btnUndo.style.display = 'inline-flex';
+        }
+      } catch {}
+
+      syncViewportHeight();
+      syncFullscreenBtn();
+      if (!isIOS) {
+        board.focus();
+      }
+      scheduleToolbarDim();
+    })();
+  </script>
+
+
+<pre hidden>MIT License
+
+Copyright (c) 2026 peterkuo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre>
+<script>
+(function saveCopy(filename,labels) {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link=document.createElement('a');
+  link.href=location.pathname;
+  link.download=filename;
+  const help=document.getElementById('appGuide')||document.getElementById('about-pane-guide');
+  const render=()=>{
+    const lang=document.documentElement.lang;
+    link.textContent=labels[lang]||(/^zh/i.test(lang)?labels[/Hans|CN/i.test(lang)?'zh-CN':'zh-TW']:labels[lang.split('-')[0]]||labels.en);
+  };
+  render();
+  new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  link.style.cssText='display:inline-flex;align-items:center;min-height:44px;padding:0 10px;text-decoration:underline;color:inherit';
+  if (help) help.prepend(link);
+  else {
+    link.style.cssText+=';position:fixed;right:6px;bottom:6px;z-index:30;background:#fff;color:#222;border-radius:10px';
+    document.body.append(link);
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.defaultPrevented||e.altKey||e.shiftKey||e.ctrlKey===e.metaKey||e.key.toLowerCase()!=='s')return;
+    e.preventDefault();
+    if(!e.repeat)link.click();
+  },true);
+})("bigTextBoard-v005.html",{"en":"Download offline HTML","zh-TW":"下載離線版 HTML","zh-CN":"下载离线版 HTML","ja":"オフライン版 HTML を保存","ko":"오프라인 HTML 다운로드","es":"Descargar HTML sin conexión","pt":"Baixar HTML para uso offline","fr":"Télécharger le fichier HTML hors ligne","de":"HTML für die Offline-Nutzung laden","it":"Scarica HTML per l’uso offline","ru":"Скачать HTML для работы офлайн","tr":"Çevrimdışı HTML dosyasını indir","ar":"تنزيل ملف HTML للعمل دون اتصال","hi":"ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें","bn":"অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন","id":"Unduh HTML untuk penggunaan offline","vi":"Tải tệp HTML dùng ngoại tuyến","th":"ดาวน์โหลด HTML สำหรับใช้ออฟไลน์"});
+</script>
+</body>
+</html>
