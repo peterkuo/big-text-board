@@ -1,5 +1,20 @@
 # 大字對話板交接
 
+## 接手總覽（2026-12-20）
+
+- **目前版本與分支**：`main` 乾淨且與 `origin/main` 同步於 `c619300`（**`v027`**，下一版請用 `v028`）。
+- **正式站與外部服務**：
+  - 正式站：`https://peterkuo.github.io/big-text-board/`（GitHub repo：`peterkuo/big-text-board`，MIT License）
+  - SEO / 驗證：17 語系落地頁（`<lang>/index.html`）、`robots.txt`、`sitemap.xml` 皆已上線；Google Search Console `<meta>` 驗證已埋入 `index.html`。
+  - 瀏覽統計：`taione.goatcounter.com`（詳見下方 `v025`，僅於正式站線上頂層頁計數，不帶私人參數）。
+- **Git 與開發規範**：
+  - 本專案本地 `git config` 已鎖定為 GitHub 隱私信箱 `peterkuo <785511+peterkuo@users.noreply.github.com>`，**勿改回個人信箱**。
+  - 架構與 iPhone/Android 避坑規則（禁用 iOS `webkitSpeechRecognition`、`dismissKeyboard()` 防穿透、`visualViewport` 偵測鍵盤、中段下滑防下拉重整等）見根目錄 `AGENTS.md`。
+  - 常用指令：執行全部測試 `node --test tests/`；重建 18 份安裝檔 `node tools/home.mjs`；從乾淨 `main` 發布與封存歷史版 `node tools/publish.mjs`。
+- **目前待辦／待實機驗證**：
+  - iPhone / iPad / Android 實機驗證：`v027` 舊快取補檔、`v026` 歷史版本選單與單檔下載、`v024` 瀏覽器自動更新 vs 主畫面手動更新切換。
+  - Google Search Console 提交 `sitemap.xml` 後持續確認 17 語系收錄狀態。
+
 ## v027 快取補檔
 
 - 舊背景程式可能已更新頁面和版號，卻未快取新增的 versions.js。啟用和開啟時檢查已保存的頁面，只補回缺少的歷史選單腳本。保留主畫面手動更新、既有版號和偏好，斷網時維持原快取。舊版清單與檔案仍按需取得。
