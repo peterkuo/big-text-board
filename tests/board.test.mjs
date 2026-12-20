@@ -100,3 +100,27 @@ test('private messages stay out of drafts and recent history even after opting b
   box.saveDraft();
   assert.equal(saved.get('draft'),'new');
 });
+
+test('an editing tap clears once without clicking through to Undo, while presentation still needs its click',()=>{
+  const btnClear=new EventTarget();
+  const board={value:'hello'}, undo={hidden:true};
+  let clears=0;
+  const box={btnClear,board,undo,isEditing:true,clearBoard(){
+    clears++;
+    board.value='';
+    undo.hidden=false;
+  }};
+  runInNewContext(html.slice(html.indexOf("btnClear.addEventListener('pointerdown'"),html.indexOf("tabCommon.addEventListener('click'")),box);
+  const send=type=>btnClear.dispatchEvent(new Event(type,{cancelable:true}));
+  assert.equal(send('pointerdown'),false);
+  assert.equal(clears,1);
+  assert.equal(send('touchend'),false,'the browser must not synthesize a click on Undo');
+  box.isEditing=false;
+  board.value='next';
+  undo.hidden=true;
+  assert.equal(send('pointerdown'),true);
+  assert.equal(send('touchend'),true);
+  assert.equal(clears,1);
+  send('click');
+  assert.equal(clears,2);
+});

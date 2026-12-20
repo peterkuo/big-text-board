@@ -1,9 +1,13 @@
 # 大字對話板交接
 
+## v029 更新說明（R030）
+
+- 「？」把更新與下載說明各自放在對應操作旁。另存目前版本不會更新主畫面版。區網 HTTP 無 Service Worker 時不顯示手動更新指示。保留既有更新機制，依本輪授權提交及發布，手機實測待確認。
+
 ## 目前狀態（2026-12-20）
 
-- 原工作目錄與獨立 Git 歷史持續使用。公開 [peterkuo/big-text-board](https://github.com/peterkuo/big-text-board) 由 main 根目錄部署到 https://peterkuo.github.io/big-text-board/ 。本次開工前 GitHub 與本機 HEAD 同為 266c51f，這筆交接提交與 c619300 的 v027 發布只差文件。Pages 最近一筆部署也對應 266c51f。正式站繁中入口回應 200，首頁與修改前原始碼一致。
-- 本次核准提交並發布預覽版 v028，封存正式 v027，不再加一。實際部署結果以 GitHub Pages 最新成功部署、線上 version.js、首頁與下載檔為準。
+- [大字對話板正式站](https://peterkuo.github.io/big-text-board/) 已部署 v028，main 與 GitHub 均為 27bcf0c。公開 webApps v040（94afe56）列出 v028，webapp-kit 共用規範已本機提交 fec084a。
+- v029 最初僅核准本機實作及預覽，後續已核准隨更新說明一併發布。v028 在 Edge 模擬觸控中，編輯時按下清除會立刻清空，但放開後瀏覽器合成的 click 可能落在復原上。v029 保留原有 pointerdown 清除與焦點處理，已清除時在 touchend 阻止合成點擊。展示狀態仍靠 click 清除，復原可立即點。請用 iPhone Safari 驗證鍵盤開啟時的清除及復原，再確認是否存檔發布。
 - 已同步共用庫 AGENTS.md、publishing.md、開工說明、範本及測試。所有新舊 App 在首次預覽前先編號，發布沿用。舊專案逐案銜接。不重新初始化或搬動專案。下次接手先看 AGENTS.md 與最新 Git 差異。
 
 ## 已確認設計
@@ -18,9 +22,9 @@
 主程式和 APP_VERSION 在 index.html。主站固定路徑 GoatCounter，不記輸入或參數，介紹頁已移除舊腳本。未向統計後台製造驗收流量。詳見 RIGHTS.md。使用原本專案的 Git 隱私設定。
 
 - 先核對 origin/main。預覽前執行 `node tools/home.mjs`、`node tools/prepare-preview.mjs`、`node --test`。第一步同步 18 份安裝檔與 tools/directory-names.json，第二步按最後推送版號準備本輪編號，呼叫 tools/offline.mjs 產生 bigTextBoard.html 和 version.js。保留產物。授權修改時先同步 index.html 內的 MIT 全文。
-- 共用庫的 catalog.local 已登記 bigTextBoard。服務未啟動時執行 `node ../webapp-kit/tools/catalog.mjs`。執行 `node ../webapp-kit/tools/catalog.mjs --refresh` 後開啟 http://127.0.0.1:4417/bigTextBoard/?lang=zh-TW 。發布前 Local 預覽 v028，正式版與公開 webApps 為 v027。這次發布流程同步兩份清單，驗收須確認兩者均列 v028。區網 HTTP 可測介面，離線快取應用 localhost 或正式 HTTPS 驗收。
+- 共用庫的 catalog.local 已登記 bigTextBoard。服務未啟動時執行 `node ../webapp-kit/tools/catalog.mjs`。執行 `node ../webapp-kit/tools/catalog.mjs --refresh` 後開啟 http://127.0.0.1:4417/bigTextBoard/?lang=zh-TW 。Local 預覽 v029，正式版與公開 webApps 列 v028。區網 HTTP 可測介面，離線快取應用 localhost 或正式 HTTPS 驗收。
 - sw.js 分 browser 與 manual 快取。一般分頁自動查版，localhost 另允許同版預覽。安裝版只透過問號手動更新，下次開啟套用。舊 worker 遺漏下載檔時僅補同版內容。Ctrl+S、⌘S 與問號讀取同一份固定 HTML，檢查版號，禁止使用即時 DOM。下載不含統計、外部依賴與使用者資料。
-- versions.js 按需取 history/index.json，預設顯示最近三版，支援展開、開啟與下載。發布前已有 v001 至 v026，本次由發布工具加入 v027，早期歷史重整對照保留在 tools/history.mjs。舊版語音辨識停用，使用獨立儲存區。新封存沿用對應提交的乾淨單檔。重大風險填入 tools/blocked-versions.json 並移除已上線檔案及索引。保留歷史版原授權。
+- versions.js 按需取 history/index.json，預設顯示最近三版，支援展開、開啟與下載。已封存 v001 至 v027，下一次發布再封存 v028，早期歷史重整對照保留在 tools/history.mjs。舊版語音辨識停用，使用獨立儲存區。新封存沿用對應提交的乾淨單檔。重大風險填入 tools/blocked-versions.json 並移除已上線檔案及索引。保留歷史版原授權。
 
 ## 發布與剩餘事項
 
@@ -28,7 +32,9 @@
 
 ## 驗收紀錄
 
-- Node 24 測試 12 項通過。含語言、網站地圖、安裝名稱、離線檔、私密草稿、當前與歷史版資料隔離、更新模式、失敗保留舊快取與統計範圍。另以 266c51f 原始檔在記憶體試建 v027 封存，含 MIT 與隔離鍵。
+- v029 的 Node 24 測試 13 項通過，新增觸控清除與展示模式的回歸測試。Edge 模擬 8 組手機和平板視窗（含橫向、縮小可視高度及 file://），兩種模式的清除和立即復原均通過。另通過 6 秒逾時、桌面滑鼠、Esc 與 Enter，區網預覽顯示 v029。
+- v028 正式首頁與下載、歷史 v027、版本和快取檔與發布內容相符。Edge 驗證展示時清除、復原、離線重開、27 筆歷史及下載。編輯時的觸控問題如上。公開目錄核對 18 語系、離線檔，模擬目錄 v039 快取自動更新至 v040 通過。
+- v028 Node 24 測試 12 項通過。含語言、網站地圖、安裝名稱、離線檔、私密草稿、當前與歷史版資料隔離、更新模式、失敗保留舊快取與統計範圍。另以 266c51f 原始檔在記憶體試建 v027 封存，含 MIT 與隔離鍵。
 - v028 再驗證 18 語系 × 9 組模擬可視高度共 162 組，未見提示裁切。390×844 繁中提示初始字級 99px、可視高度縮為 426px 後 63px，最下方版號避開問號。下滑沒有小字提示並可選句。此為 Edge 改變 visualViewport.height 的模擬，無法代表 Safari 原生虛擬鍵盤。
 - Windows Edge 模擬 12 組視窗與 18 語系，216 組檢查語言、安裝名稱、說明橫向溢出與提示高度。另測鍵盤、滑鼠、觸控下滑、復原與逾時、清空取消、隱私切換、最近與常用、RTL、網址優先、切回自動、調整視窗、歷史 3/26 筆及 v026 資料隔離。
 - Edge Ctrl+S、模擬 Meta+S 與問號取得相同檔案。空資料夾、乾淨環境斷網 file:// 可輸入、切孟加拉文及重載，無額外請求。另模擬分頁升到 v028、安裝版保留 v027，手動更新後保留進度，離線可下載。舊 v027 有文字時點問號會因失焦而隱藏，模擬測試以程式觸發舊版問號。候選版已修正，實際點擊通過。
