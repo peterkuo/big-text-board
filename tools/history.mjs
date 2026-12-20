@@ -43,6 +43,12 @@ function saveCopy(filename,labels) {
 export function fixedPage(source,license) {
   let html=source('index.html').replace('<script defer src="./versions.js"></script>','');
   const version=versionOf(html);
+  // Modern releases already contain a reviewed, immutable offline build.
+  const standalone = html.includes('<!-- site:download -->');
+  if (standalone) {
+    html=source('bigTextBoard.html');
+    if(versionOf(html)!==version || !html.includes(license.trim())) throw Error('Review release build');
+  }
   // Bundle the source assets from this release, including KeyFlow's deferred scripts.
   const scripts=[];
   html=html.replace(/<script defer src="(js\/[\w.-]+\.js)"><\/script>/g,(_,path)=>{
@@ -75,14 +81,16 @@ export function fixedPage(source,license) {
     });
   if (name==='bigTextBoard') html=html.replace(/window\.SpeechRecognition\s*\|\|\s*window\.webkitSpeechRecognition/g,'null');
   const policy="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'";
-  html=html.replace('<head>','<head>\n<meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="'+policy+'">')
+  if(!standalone)html=html.replace('<head>','<head>\n<meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="'+policy+'">')
     .replace('</body>',()=>scripts.join('\n')+'\n</body>');
   // Offline snapshots have no multiplayer connection. Keep the training content intact.
   if(/goatcounter\.com|gc\.zgo\.at|navigator\.serviceWorker|<script[^>]+src=|\bfetch\s*\(|XMLHttpRequest|sendBeacon|indexedDB\.|document\.cookie|localStorage\.(?!setItem\(|getItem\(|removeItem\()|sessionStorage\.(?!setItem\(|getItem\(|removeItem\()/i.test(html))throw Error('Unexpected network or storage dependency');
   const key='archive:'+name+':'+version+':';
   html=html.replace(/\b(localStorage|sessionStorage)\.(getItem|setItem|removeItem)\(/g,(_,storage,method)=>storage+"."+method+"('"+key+"' + ");
+  if(standalone) html=html.replace("event.key === STORAGE_KEYS.private","event.key === '"+key+"' + STORAGE_KEYS.private");
   if(name==='typingStudio')license+='\n\n'+source('THIRD_PARTY_LICENSES.md');
   const save='\n<script>\n('+saveCopy.toString().replaceAll('\r\n','\n')+')('+JSON.stringify(name+'-'+version+'.html')+',{"en":"Download offline HTML","zh-TW":"下載離線版 HTML","zh-CN":"下载离线版 HTML","ja":"オフライン版 HTML を保存","ko":"오프라인 HTML 다운로드","es":"Descargar HTML sin conexión","pt":"Baixar HTML para uso offline","fr":"Télécharger le fichier HTML hors ligne","de":"HTML für die Offline-Nutzung laden","it":"Scarica HTML per l’uso offline","ru":"Скачать HTML для работы офлайн","tr":"Çevrimdışı HTML dosyasını indir","ar":"تنزيل ملف HTML للعمل دون اتصال","hi":"ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें","bn":"অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন","id":"Unduh HTML untuk penggunaan offline","vi":"Tải tệp HTML dùng ngoại tuyến","th":"ดาวน์โหลด HTML สำหรับใช้ออฟไลน์"});\n</script>';
+  if(standalone) return html.replace('</body>',()=>save+'\n</body>');
   return html.replace('</body>',()=>'\n<pre hidden>'+escape(license)+'</pre>'+save+'\n</body>').replace(/[ \t]+$/gm,'').trimEnd()+'\n';
 }
 

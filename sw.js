@@ -2,7 +2,7 @@
 const prefix = 'webapp:' + self.registration.scope + ':';
 const installed = prefix + 'manual';
 const files = [
-  './', './index.html', './versions.js', './manifest.json', './icon.svg',
+  './', './index.html', './versions.js', './bigTextBoard.html', './icons/board-180.png', './icons/board-192.png', './icons/board-512.png', './manifest.json', './icon.svg',
   './manifest-zh-TW.webmanifest', './manifest-zh-CN.webmanifest', './manifest-ja.webmanifest',
   './manifest-ko.webmanifest', './manifest-es.webmanifest', './manifest-pt.webmanifest',
   './manifest-fr.webmanifest', './manifest-de.webmanifest', './manifest-it.webmanifest',
@@ -32,10 +32,19 @@ self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 async function completeHistoryMenu(name) {
   try {
     const cache = await caches.open(name);
-    if (await cache.match('./versions.js')) return;
     const page = await cache.match('./index.html');
-    if (!page || !(await page.text()).includes('src="./versions.js"')) return;
-    await cache.add(new Request('./versions.js',{cache:'reload'}));
+    if (!page) return;
+    const source = await page.text();
+    if (source.includes('src="./versions.js"') && !await cache.match('./versions.js')) {
+      await cache.add(new Request('./versions.js',{cache:'reload'}));
+    }
+    // A v027 worker can save the new page without its downloadable copy.
+    if (source.includes('id="download"') && !await cache.match('./bigTextBoard.html')) {
+      const copy = await fetch('./bigTextBoard.html', {cache:'no-store'});
+      if (await versionOf(copy.clone()) === await versionOf(new Response(source))) {
+        await cache.put('./bigTextBoard.html',copy);
+      }
+    }
   } catch { /* Offline. Keep the existing release and retry on launch. */ }
 }
 self.addEventListener('activate', event => event.waitUntil((async () => {
@@ -58,7 +67,9 @@ function refresh(name, check) {
       if (!check) return Number(current);
       const latest = await versionOf(await fetch('./index.html', {cache:'no-store'}));
       const padded = current.length < 3 && latest === current.padStart(3,'0');
-      if (!padded && Number(latest) <= Number(current)) return Number(current);
+      // The local dashboard previews edits before the next release is numbered.
+      const preview = /^http:\/\/(127\.0\.0\.1|localhost):/.test(self.registration.scope);
+      if (!padded && (Number(latest) < Number(current) || (!preview && Number(latest) === Number(current)))) return Number(current);
     }
     // Cache.addAll commits a complete batch or leaves the old cache untouched.
     await installFiles(cache);

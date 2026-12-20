@@ -1,16 +1,17 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#121212" />
   <meta name="google-site-verification" content="sS6SFQzbdphaP0U0rp6P0CCp102t5rl9diOV5Gc1uXQ" />
-  <meta name="description" content="Minimalist full-screen giant text board for face-to-face communication with seniors and the hard of hearing. Auto-fit giant text, 17 languages, works offline on iPhone & Android." />
+  <meta name="description" content="Minimalist full-screen giant text board for face-to-face communication with seniors and the hard of hearing. Auto-fit giant text, 18 languages, works offline on iPhone & Android." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Big Text Board · 大字對話板" />
+  <meta property="og:title" content="Big Text Board" />
   <meta property="og:description" content="Minimalist full-screen giant text board for face-to-face communication with seniors and the hard of hearing." />
   <meta property="og:url" content="https://peterkuo.github.io/big-text-board/" />
   <link rel="canonical" href="https://peterkuo.github.io/big-text-board/" />
@@ -31,12 +32,14 @@
   <link rel="alternate" hreflang="ru" href="https://peterkuo.github.io/big-text-board/ru/" />
   <link rel="alternate" hreflang="ar" href="https://peterkuo.github.io/big-text-board/ar/" />
   <link rel="alternate" hreflang="hi" href="https://peterkuo.github.io/big-text-board/hi/" />
+  <link rel="alternate" hreflang="bn" href="https://peterkuo.github.io/big-text-board/bn/" />
   <link rel="alternate" hreflang="th" href="https://peterkuo.github.io/big-text-board/th/" />
-  <meta name="apple-mobile-web-app-title" content="大字對話板">
-  <meta name="application-name" content="大字對話板">
+  <meta name="apple-mobile-web-app-title" content="Big text board">
+  <meta name="application-name" content="Big text board">
+  <link rel="apple-touch-icon" href="./icons/board-180.png">
   <link id="installManifest" rel="manifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <title>大字對話板 · Big Text Board</title>
+  <title>Big Text Board</title>
   <style>
     :root {
       /* iPhone Safari 閱讀器深色模式（黑底灰白字） */
@@ -80,33 +83,6 @@
       width: 100%;
       height: 100%;
       overscroll-behavior-y: none;
-    }
-
-    /* 下拉手勢提示條 */
-    .pull-hint {
-      position: fixed;
-      top: calc(env(safe-area-inset-top) + 32px);
-      left: 50%;
-      transform: translateX(-50%) translateY(-56px);
-      background: var(--toolbar-bg);
-      color: var(--btn-fg);
-      border: 1px solid var(--toolbar-border);
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 14px;
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      z-index: 25;
-      transition: opacity 0.15s ease, transform 0.15s ease;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      white-space: nowrap;
-    }
-
-    .pull-hint.active {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
     }
 
     /* 主顯示與輸入區 */
@@ -458,100 +434,204 @@
         padding: max(24px, calc(env(safe-area-inset-top) + clamp(24px,5svh,48px))) 8px max(14px, env(safe-area-inset-bottom));
       }
     }
+    :root { color-scheme: dark }
+    [hidden], .presenting #appHelp, body:has(.sheet.open) #appHelp { display: none }
+    #appHelp {
+      position: fixed;
+      z-index: 21;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      width: 44px;
+      height: 44px;
+      border: 1px solid currentColor;
+      color: inherit;
+      background: transparent;
+      border-radius: 50%;
+      font: bold 20px system-ui;
+      cursor: pointer;
+    }
+    #closeGuide { width:44px; border:0; border-radius:50%; background:none; cursor:pointer }
+    #appHelp:hover, #closeGuide:hover { color:white; background:#ffffff10 }
+    .sheet-header, .sheet-actions, .toolbar { flex-wrap:wrap }
+    .sheet { padding-inline:max(16px,env(safe-area-inset-left),env(safe-area-inset-right)); max-height:min(82vh, var(--visible,100dvh)) }
+    .sheet-actions { margin-inline-start:auto }
+    .phrase-list { flex:auto; min-height:0 }
+    .toolbar, .tabs { max-width:100% }
+    .tab, .btn { min-height:36px; height:auto; white-space:normal; overflow-wrap:anywhere }
+    @media (orientation:landscape) {
+      .stage { padding-inline:max(12px,env(safe-area-inset-left),env(safe-area-inset-right)) }
+    }
+    :is(button,a,input,select,summary):focus-visible { outline:2px solid #b8dbfc; outline-offset:-2px }
+    #appGuide {
+      margin:auto; width:min(94vw,440px); max-height:85dvh; background:#202022;
+      color:#e6e6ea; border:1px solid #38383d; border-radius:22px;
+      padding:0 20px 16px; font:16px/1.5 system-ui; overflow-wrap:anywhere; overscroll-behavior:contain
+    }
+    #appGuide::backdrop { background:#000a }
+    #appGuide header, .setting { display:flex; gap:12px; align-items:center; border-bottom:1px solid #ffffff1a }
+    #appGuide header { position:sticky; top:0; padding:10px 0; background:#202022; z-index:1 }
+    #guideTitle { font-size:1.17rem; margin:0 }
+    #appVersion { font-size:.85rem; color:#bfbfc6 }
+    #closeGuide { margin-inline-start:auto; height:44px; font-size:26px; flex:none; color:inherit }
+    .setting { justify-content:space-between; padding:8px 0; min-height:54px; cursor:pointer }
+    #privacy { width:21px; height:21px; flex:none; margin-inline:10px; accent-color:#d8e4ef }
+    #appGuide :is(select,#phrases,#download,#update) {
+      padding:10px 12px; min-height:44px; background:#343438; border:0; border-radius:12px;
+      color:inherit; font:inherit; cursor:pointer; max-width:100%
+    }
+    #appGuide #langSelect { min-width:0; max-width:60% }
+    #appGuide :is(#download,#phrases,#update:not([hidden])) { display:block; width:100%; text-align:center; text-decoration:none; margin-top:12px }
+    #appGuide :is(#download,#phrases,#update):hover { background:#424249 }
+    #appGuide summary { padding:11px 0; cursor:pointer; font-weight:550 }
+    #appGuide p { margin:10px 0 16px }
+    #appGuide :is(p,footer,#updateStatus,small) { color:#c0c0c7; font-size:.91rem; line-height:1.6 }
+    #updateStatus, #appGuide footer { margin-top:12px }
+    #appGuide pre { white-space:pre-wrap; font:13px/1.5 monospace; direction:ltr }
+    @media (max-height:480px) {
+      .sheet { max-height:var(--visible,100dvh); overflow:auto }
+      .phrase-list { flex-shrink:0 }
+    }
   </style>
-<style>
-#appHelp { position: fixed; z-index: 21; right: max(16px,env(safe-area-inset-right)); bottom: max(16px,env(safe-area-inset-bottom)) }
-body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { display: none }
-#appHelp, #closeGuide { width: 44px; height: 44px; flex-shrink: 0; border: 1px solid currentColor; color: inherit; background: transparent; border-radius: 50%; font: bold 20px system-ui; cursor: pointer }
-#appGuide { margin: auto; background: #fff; color: #193a33; width: min(88vw,360px); box-sizing: border-box; padding: 18px; border: none; border-radius: 18px }
-#appGuide::backdrop { background: #10282470 }
-#closeGuide { float: inline-end }
-.app-release { font: 16px/1.5 system-ui; text-align: start; overflow-wrap: anywhere }
-#appVersion { line-height: 44px; margin-inline-end: 12px }
-#update:not([hidden]) { display: block; padding: 10px 16px; font: inherit; background: #206150; color: white; border: 0; border-radius: 12px; cursor: pointer; min-height: 44px }
-#updateStatus:not(:empty) { margin-top: 8px }
-</style>
+  <!-- site:history -->
   <script defer src="./versions.js"></script>
+  <!-- /site:history -->
 </head>
 <body>
   <button type="button" id="appHelp" aria-haspopup="dialog" aria-label="Help">?</button>
   <div class="app" id="app">
-    <div class="pull-hint" id="pullHint">↓ 放開開啟「常用 / 最近」</div>
-
-    <main class="stage" id="stage" aria-label="大字對話輸入區">
-      <!-- 與 APP_VERSION 同步，整數至少三位。 -->
-      <textarea
-        id="board"
-        rows="1"
-        placeholder="直接開始打字… (v027)"
-        autocomplete="off"
-        autocorrect="off"
-        spellcheck="false"
-        aria-label="輸入要給對方看的超大文字"
-      ></textarea>
+    <main class="stage" id="stage">
+      <textarea id="board" rows="1" placeholder="Start typing…"
+        autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Big text board"></textarea>
     </main>
-
     <div class="toolbar-dock hidden" id="toolbarDock">
-      <div class="toolbar" role="toolbar" aria-label="控制工具列">
-        <button class="btn primary" id="btnDone" type="button" title="收起鍵盤並放大顯示" style="display:none;">
-          完成
-        </button>
-
-        <button class="btn danger" id="btnClear" type="button" title="清除畫面 (Esc)" style="display:none;">
-          清除
-        </button>
+      <div class="toolbar">
+        <button class="btn primary" id="btnDone" type="button">Done</button>
+        <button class="btn" id="undo" type="button" hidden>Undo</button>
+        <button class="btn danger" id="btnClear" type="button">Clear</button>
       </div>
     </div>
   </div>
 
-  <!-- 下拉「常用 / 最近」面板 -->
   <div class="sheet-backdrop" id="sheetBackdrop"></div>
-  <section class="sheet" id="sheet" aria-label="常用與最近句子">
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" inert>
     <div class="sheet-header" id="sheetHeader">
-      <div class="tabs" role="tablist">
-        <button class="tab active" id="tabCommon" type="button" role="tab" aria-selected="true">常用</button>
-        <button class="tab" id="tabRecent" type="button" role="tab" aria-selected="false">最近</button>
+      <div class="tabs">
+        <button class="tab active" id="tabCommon" type="button" aria-pressed="true">Frequent</button>
+        <button class="tab" id="tabRecent" type="button" aria-pressed="false">Recent</button>
       </div>
       <div class="sheet-actions">
-        <button class="btn sm" id="btnClearRecent" type="button" style="display:none;">清空</button>
-        <button class="btn sm" id="btnCloseSheet" type="button">關閉</button>
+        <button class="btn sm" id="btnClearRecent" type="button" style="display:none;">Clear all</button>
+        <button class="btn sm" id="btnCloseSheet" type="button">Close</button>
       </div>
     </div>
-
     <form class="add-bar" id="addCommonForm">
-      <input
-        class="add-input"
-        id="addCommonInput"
-        type="text"
-        placeholder="新增常用句…"
-        autocomplete="off"
-      />
-      <button class="btn primary sm" id="btnAddCommon" type="submit">新增</button>
+      <input class="add-input" id="addCommonInput" type="text" placeholder="Add a frequent phrase…" autocomplete="off">
+      <button class="btn primary sm" id="btnAddCommon" type="submit">Add</button>
     </form>
-
     <div class="phrase-list" id="phraseList"></div>
     <div class="sheet-handle" id="sheetHandle" aria-hidden="true"></div>
   </section>
+
+  <dialog id="appGuide" aria-labelledby="guideTitle">
+    <header>
+      <h1 id="guideTitle"></h1><bdi id="appVersion" dir="ltr"></bdi>
+      <button type="button" id="closeGuide" aria-label="Close">×</button>
+    </header>
+    <label class="setting"><span id="languageLabel"></span><select id="langSelect"></select></label>
+    <label class="setting"><span id="privacyLabel"></span><input type="checkbox" id="privacy"></label>
+    <p id="privacyInfo"></p>
+    <button type="button" id="phrases" aria-keyshortcuts="F2"></button>
+    <p id="instructions"></p>
+    <!-- site:install -->
+    <details><summary>iPhone · iPad · Android</summary>
+      <p id="apple"></p><p id="android"></p>
+    </details>
+    <a id="download" href="./bigTextBoard.html" download></a>
+    <div id="downloadStatus" role="status"></div>
+    <button type="button" id="update" hidden>Check for updates and install</button>
+    <!-- /site:install -->
+    <div id="updateStatus" role="status"></div>
+    <footer><p id="author"></p><details><summary>MIT License</summary><pre id="license">MIT License
+
+Copyright (c) 2026 peterkuo
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details></footer>
+  </dialog>
 
   <!-- 隱藏量測器 -->
   <div id="measurer" aria-hidden="true"></div>
 
   <script>
-    const APP_VERSION = 'v027';
+    const APP_VERSION = 'v028';
     (() => {
       const STORAGE_KEYS = {
         text: 'bigTextBoard.currentText',
+        language: 'bigTextBoard.language',
+        private: 'bigTextBoard.private',
         recent: 'bigTextBoard.history',
         common: 'bigTextBoard.commonPhrases',
       };
 
 
       const I18N = {
+        bn: {
+          name: "বাংলা",
+          language: "ভাষা",
+          auto: "স্বয়ংক্রিয়",
+          privateLabel: "কথোপকথন রাখবেন না",
+          privacyInfo: "খসড়া ও সাম্প্রতিক বার্তা এই ডিভাইসে থাকে। চালু করলে সংরক্ষিত খসড়া মুছে যায় এবং আগের বার্তা লুকানো থাকে। প্রিয় বাক্য থাকে।",
+          confirmClear: "সব সাম্প্রতিক বার্তা মুছবেন?",
+          guide: "ট্যাপ করে লিখুন বা কিবোর্ডে বলে লিখুন। বড় করে দেখাতে শেষ চাপুন। বাক্যের জন্য নিচে সোয়াইপ করুন। মোছার পর ৬ সেকেন্ডের মধ্যে ফিরিয়ে আনতে পারেন।",
+          installApple: "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+          installAndroid: "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+          download: "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+          downloadError: "অনলাইনে আবার চেষ্টা করুন।",
+          author: "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+          lang: 'bn', title: 'বড় লেখা',
+          placeholderDesktop: 'লিখতে শুরু করুন…',
+          placeholderTouch: 'লিখতে ট্যাপ করুন বা বাক্য দেখতে নিচে সোয়াইপ করুন…',
+          done: 'শেষ', clear: 'মুছুন', undo: 'ফিরিয়ে আনুন',
+          common: 'প্রিয়', recent: 'সাম্প্রতিক', clearRecent: 'সব মুছুন', close: 'বন্ধ করুন',
+          add: 'যোগ করুন', addPlaceholder: 'প্রিয় বাক্য যোগ করুন…',
+          emptyCommon: 'উপরে বাক্য যোগ করুন বা সাম্প্রতিক তালিকায় ★ চাপুন।',
+          emptyRecent: 'এখনও কোনো বার্তা নেই। মুছে ফেলা বার্তা এখানে রাখা হয়।',
+          removeCommon: 'বাক্য সরান', pinCommon: 'প্রিয়তে রাখুন', unpinCommon: 'প্রিয় থেকে সরান',
+          defaultCommon: ['খেয়েছেন?', 'পানি খাবেন?', 'শরীর ভালো আছে?', 'একটু অপেক্ষা করুন', 'ঠিক আছে', 'ধীরে সুস্থে করুন'],
+        },
         'zh-TW': {
+          name: "繁體中文",
+          language: "語言",
+          auto: "自動偵測",
+          privateLabel: "不記錄對話",
+          privacyInfo: "預設會在本機保留草稿和最近對話。開啟後會移除已存的草稿、隱藏先前紀錄，常用句仍會保留。",
+          confirmClear: "確定清空所有最近對話？",
+          guide: "點畫面打字，或用鍵盤麥克風聽寫。按「完成」放大展示。從畫面中間往下滑可選常用句。清除後 6 秒內可按「復原」。",
+          installApple: "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+          installAndroid: "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+          download: "下載離線版 HTML",
+          downloadError: "請確認網路連線後再試。",
+          author: "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
           lang: 'zh-Hant-TW',
           title: '大字對話板',
-          placeholderDesktop: `直接開始打字… (${APP_VERSION})`,
-          placeholderTouch: `點這裡輸入，或往下滑看常用句… (${APP_VERSION})`,
+          placeholderDesktop: `直接開始打字…`,
+          placeholderTouch: `點這裡輸入，或往下滑看常用句…`,
           done: '完成',
           clear: '清除',
           undo: '復原',
@@ -561,8 +641,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: '關閉',
           add: '新增',
           addPlaceholder: '新增常用句…',
-          pullKeep: '↓ 繼續往下滑開啟「常用 / 最近」',
-          pullRelease: '↑ 放開開啟「常用 / 最近」',
           emptyCommon: '還沒有常用句，可在上方輸入新增，或在「最近」裡按 ★ 收藏。',
           emptyRecent: '還沒有最近紀錄。按「清除」時會自動記住剛才說過的句子。',
           removeCommon: '移除常用句',
@@ -578,10 +656,22 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         'zh-CN': {
+          name: "简体中文",
+          language: "语言",
+          auto: "自动检测",
+          privateLabel: "不记录对话",
+          privacyInfo: "默认在本机保存草稿和最近对话。开启后会移除已保存的草稿、隐藏之前的记录，保留常用语。",
+          confirmClear: "清空所有最近对话？",
+          guide: "点屏幕打字，或用键盘麦克风听写。点完成放大显示。从屏幕中间下滑可选常用语。清除后 6 秒内可撤销。",
+          installApple: "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+          installAndroid: "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+          download: "下载离线版 HTML",
+          downloadError: "请联网后重试。",
+          author: "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
           lang: 'zh-Hans-CN',
           title: '大字对话板',
-          placeholderDesktop: `直接开始打字… (${APP_VERSION})`,
-          placeholderTouch: `点这里输入，或下滑看常用句… (${APP_VERSION})`,
+          placeholderDesktop: `直接开始打字…`,
+          placeholderTouch: `点这里输入，或下滑看常用句…`,
           done: '完成',
           clear: '清除',
           undo: '撤销',
@@ -591,8 +681,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: '关闭',
           add: '添加',
           addPlaceholder: '添加常用句…',
-          pullKeep: '↓ 继续下滑打开「常用 / 最近」',
-          pullRelease: '↑ 松开打开「常用 / 最近」',
           emptyCommon: '还没有常用句，可在上方输入添加，或在「最近」里按 ★ 收藏。',
           emptyRecent: '还没有最近记录。按「清除」时会自动记住刚才说过的句子。',
           removeCommon: '移除常用句',
@@ -608,10 +696,22 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         en: {
+          name: "English",
+          language: "Language",
+          auto: "Automatic",
+          privateLabel: "Don’t save conversations",
+          privacyInfo: "By default, drafts and recent messages stay on this device. Private mode removes the saved draft and hides earlier messages. Saved phrases remain.",
+          confirmClear: "Clear all recent messages?",
+          guide: "Tap to type or dictate with your keyboard. Tap Done to show the text. Swipe down for phrases. After clearing, tap Undo within 6 seconds.",
+          installApple: "In Safari, tap Share → Add to Home Screen → Add.",
+          installAndroid: "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+          download: "Download offline HTML",
+          downloadError: "Try again when online.",
+          author: "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
           lang: 'en',
           title: 'Big Text Board',
-          placeholderDesktop: `Start typing… (${APP_VERSION})`,
-          placeholderTouch: `Tap to type, or swipe down for phrases… (${APP_VERSION})`,
+          placeholderDesktop: `Start typing…`,
+          placeholderTouch: `Tap to type, or swipe down for phrases…`,
           done: 'Done',
           clear: 'Clear',
           undo: 'Undo',
@@ -621,8 +721,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: 'Close',
           add: 'Add',
           addPlaceholder: 'Add a frequent phrase…',
-          pullKeep: '↓ Keep pulling for Frequent / Recent',
-          pullRelease: '↑ Release to open Frequent / Recent',
           emptyCommon: 'No frequent phrases yet. Add one above or tap ★ in Recent.',
           emptyRecent: 'No recent messages yet. Cleared messages are saved here automatically.',
           removeCommon: 'Remove phrase',
@@ -638,10 +736,22 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         ja: {
+          name: "日本語",
+          language: "言語",
+          auto: "自動",
+          privateLabel: "会話を記録しない",
+          privacyInfo: "通常、下書きと履歴は端末に保存されます。オンにすると保存済みの下書きを削除して履歴を隠します。定型文は残ります。",
+          confirmClear: "履歴をすべて消去しますか？",
+          guide: "画面をタップして入力するか、キーボードで音声入力します。完了で拡大表示。中央から下にスワイプすると定型文が開きます。消去後6秒間は元に戻せます。",
+          installApple: "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+          installAndroid: "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+          download: "オフライン版 HTML を保存",
+          downloadError: "接続を確認して再試行してください。",
+          author: "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
           lang: 'ja',
           title: '大字ボード',
-          placeholderDesktop: `そのまま入力… (${APP_VERSION})`,
-          placeholderTouch: `タップして入力、下スワイプで定型文… (${APP_VERSION})`,
+          placeholderDesktop: `そのまま入力…`,
+          placeholderTouch: `タップして入力、下スワイプで定型文…`,
           done: '完了',
           clear: 'クリア',
           undo: '元に戻す',
@@ -651,8 +761,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: '閉じる',
           add: '追加',
           addPlaceholder: 'よく使う言葉を追加…',
-          pullKeep: '↓ 下に引いて「よく使う・履歴」を開く',
-          pullRelease: '↑ 離して「よく使う・履歴」を開く',
           emptyCommon: 'まだ登録がありません。上から追加するか、「履歴」で ★ を押してください。',
           emptyRecent: 'まだ履歴がありません。「クリア」を押すと自動で保存されます。',
           removeCommon: '削除',
@@ -668,10 +776,22 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         ko: {
+          name: "한국어",
+          language: "언어",
+          auto: "자동",
+          privateLabel: "대화 기록 안 함",
+          privacyInfo: "기본적으로 초안과 최근 대화는 기기에 저장됩니다. 켜면 저장된 초안을 지우고 기록을 숨깁니다. 자주 쓰는 문장은 유지됩니다.",
+          confirmClear: "최근 대화를 모두 지울까요?",
+          guide: "화면을 눌러 입력하거나 키보드로 받아쓰세요. 완료를 누르면 글자가 커집니다. 가운데에서 아래로 쓸어 문장을 고르세요. 지운 후 6초 안에 되돌릴 수 있습니다.",
+          installApple: "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+          installAndroid: "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+          download: "오프라인 HTML 다운로드",
+          downloadError: "연결을 확인하고 다시 시도하세요.",
+          author: "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
           lang: 'ko',
           title: '큰 글씨 대화판',
-          placeholderDesktop: `바로 입력하세요… (${APP_VERSION})`,
-          placeholderTouch: `눌러서 입력하거나 아래로 스와이프… (${APP_VERSION})`,
+          placeholderDesktop: `바로 입력하세요…`,
+          placeholderTouch: `눌러서 입력하거나 아래로 스와이프…`,
           done: '완료',
           clear: '지우기',
           undo: '되돌리기',
@@ -681,8 +801,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: '닫기',
           add: '추가',
           addPlaceholder: '자주 쓰는 문장 추가…',
-          pullKeep: '↓ 더 아래로 당겨서 문장 보기',
-          pullRelease: '↑ 놓으면 자주 쓰는 말 / 최근 열기',
           emptyCommon: '등록된 문장이 없습니다. 위에서 추가하거나 최근에서 ★를 눌러보세요.',
           emptyRecent: '최근 기록이 없습니다. 지우기를 누르면 자동으로 저장됩니다.',
           removeCommon: '삭제',
@@ -698,10 +816,22 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         es: {
+          name: "Español",
+          language: "Idioma",
+          auto: "Automático",
+          privateLabel: "No guardar conversaciones",
+          privacyInfo: "El borrador y el historial se guardan en el dispositivo. Al activar esta opción se elimina el borrador guardado y se oculta el historial. Las frases se conservan.",
+          confirmClear: "¿Borrar todos los mensajes recientes?",
+          guide: "Toca para escribir o dictar con el teclado. Pulsa Listo para ampliar. Desliza hacia abajo para ver frases. Puedes deshacer el borrado durante 6 segundos.",
+          installApple: "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+          installAndroid: "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+          download: "Descargar HTML sin conexión",
+          downloadError: "Vuelve a intentarlo con conexión.",
+          author: "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
           lang: 'es',
           title: 'Pizarra de Texto Grande',
-          placeholderDesktop: `Empieza a escribir… (${APP_VERSION})`,
-          placeholderTouch: `Toca para escribir o desliza hacia abajo… (${APP_VERSION})`,
+          placeholderDesktop: `Empieza a escribir…`,
+          placeholderTouch: `Toca para escribir o desliza hacia abajo…`,
           done: 'Listo',
           clear: 'Borrar',
           undo: 'Deshacer',
@@ -711,8 +841,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: 'Cerrar',
           add: 'Añadir',
           addPlaceholder: 'Añadir frase frecuente…',
-          pullKeep: '↓ Sigue deslizando para ver frases',
-          pullRelease: '↑ Suelta para abrir Frecuentes / Recientes',
           emptyCommon: 'Aún no hay frases frecuentes. Añade una arriba o toca ★ en Recientes.',
           emptyRecent: 'Aún no hay historial. Al pulsar Borrar se guardará aquí automáticamente.',
           removeCommon: 'Quitar frase',
@@ -728,10 +856,22 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         pt: {
+          name: "Português",
+          language: "Idioma",
+          auto: "Automático",
+          privateLabel: "Não salvar conversas",
+          privacyInfo: "O rascunho e o histórico ficam no aparelho. Ao ativar, o rascunho salvo é apagado e o histórico fica oculto. As frases são mantidas.",
+          confirmClear: "Apagar todas as mensagens recentes?",
+          guide: "Toque para digitar ou ditar pelo teclado. Toque em Concluir para ampliar. Deslize para baixo para ver frases. Você tem 6 segundos para desfazer a limpeza.",
+          installApple: "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+          installAndroid: "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+          download: "Baixar HTML para uso offline",
+          downloadError: "Tente novamente com conexão.",
+          author: "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
           lang: 'pt',
           title: 'Quadro de Texto Grande',
-          placeholderDesktop: `Comece a digitar… (${APP_VERSION})`,
-          placeholderTouch: `Toque para digitar ou deslize para baixo… (${APP_VERSION})`,
+          placeholderDesktop: `Comece a digitar…`,
+          placeholderTouch: `Toque para digitar ou deslize para baixo…`,
           done: 'Pronto',
           clear: 'Limpar',
           undo: 'Desfazer',
@@ -741,8 +881,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: 'Fechar',
           add: 'Adicionar',
           addPlaceholder: 'Adicionar frase frequente…',
-          pullKeep: '↓ Continue puxando para ver frases',
-          pullRelease: '↑ Solte para abrir Frequentes / Recentes',
           emptyCommon: 'Nenhuma frase frequente ainda. Adicione acima ou toque em ★ em Recentes.',
           emptyRecent: 'Nenhum histórico ainda. Mensagens limpas são salvas aqui automaticamente.',
           removeCommon: 'Remover frase',
@@ -758,10 +896,22 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         id: {
+          name: "Bahasa Indonesia",
+          language: "Bahasa",
+          auto: "Otomatis",
+          privateLabel: "Jangan simpan percakapan",
+          privacyInfo: "Draf dan riwayat disimpan di perangkat ini. Jika diaktifkan, draf tersimpan dihapus dan riwayat disembunyikan. Frasa favorit tetap ada.",
+          confirmClear: "Hapus semua pesan terbaru?",
+          guide: "Ketuk untuk mengetik atau mendikte lewat papan ketik. Ketuk Selesai untuk memperbesar. Usap ke bawah untuk memilih frasa. Penghapusan bisa dibatalkan dalam 6 detik.",
+          installApple: "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+          installAndroid: "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+          download: "Unduh HTML untuk penggunaan offline",
+          downloadError: "Coba lagi saat online.",
+          author: "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
           lang: 'id',
           title: 'Papan Teks Besar',
-          placeholderDesktop: `Mulai mengetik… (${APP_VERSION})`,
-          placeholderTouch: `Ketuk untuk mengetik, atau usap ke bawah… (${APP_VERSION})`,
+          placeholderDesktop: `Mulai mengetik…`,
+          placeholderTouch: `Ketuk untuk mengetik, atau usap ke bawah…`,
           done: 'Selesai',
           clear: 'Hapus',
           undo: 'Urungkan',
@@ -771,8 +921,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: 'Tutup',
           add: 'Tambah',
           addPlaceholder: 'Tambah kalimat sering…',
-          pullKeep: '↓ Tarik ke bawah untuk kalimat cepat',
-          pullRelease: '↑ Lepas untuk buka Sering / Terbaru',
           emptyCommon: 'Belum ada kalimat tersimpan. Tambahkan di atas atau ketuk ★ di Terbaru.',
           emptyRecent: 'Belum ada riwayat. Teks yang dihapus akan otomatis tersimpan di sini.',
           removeCommon: 'Hapus kalimat',
@@ -788,10 +936,22 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         vi: {
+          name: "Tiếng Việt",
+          language: "Ngôn ngữ",
+          auto: "Tự động",
+          privateLabel: "Không lưu cuộc trò chuyện",
+          privacyInfo: "Bản nháp và tin gần đây được lưu trên thiết bị. Bật tùy chọn này để xóa bản nháp đã lưu và ẩn lịch sử. Câu thường dùng vẫn được giữ.",
+          confirmClear: "Xóa tất cả tin gần đây?",
+          guide: "Chạm để gõ hoặc đọc chính tả bằng bàn phím. Chạm Xong để phóng to. Vuốt xuống để chọn câu. Bạn có thể hoàn tác trong 6 giây sau khi xóa.",
+          installApple: "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+          installAndroid: "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+          download: "Tải tệp HTML dùng ngoại tuyến",
+          downloadError: "Hãy thử lại khi có mạng.",
+          author: "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
           lang: 'vi',
           title: 'Bảng Chữ Lớn',
-          placeholderDesktop: `Bắt đầu nhập… (${APP_VERSION})`,
-          placeholderTouch: `Chạm để nhập, hoặc vuốt xuống xem câu mẫu… (${APP_VERSION})`,
+          placeholderDesktop: `Bắt đầu nhập…`,
+          placeholderTouch: `Chạm để nhập, hoặc vuốt xuống xem câu mẫu…`,
           done: 'Xong',
           clear: 'Xóa',
           undo: 'Hoàn tác',
@@ -801,8 +961,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: 'Đóng',
           add: 'Thêm',
           addPlaceholder: 'Thêm câu thường dùng…',
-          pullKeep: '↓ Kéo xuống để mở câu thường dùng',
-          pullRelease: '↑ Thả ra để mở Thường dùng / Gần đây',
           emptyCommon: 'Chưa có câu thường dùng. Thêm ở trên hoặc nhấn ★ trong mục Gần đây.',
           emptyRecent: 'Chưa có lịch sử. Tin nhắn sau khi xóa sẽ tự động lưu tại đây.',
           removeCommon: 'Xóa câu',
@@ -818,10 +976,22 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         de: {
+          name: "Deutsch",
+          language: "Sprache",
+          auto: "Automatisch",
+          privateLabel: "Gespräche nicht speichern",
+          privacyInfo: "Entwurf und Verlauf bleiben auf diesem Gerät. Diese Option löscht den gespeicherten Entwurf und blendet den Verlauf aus. Gespeicherte Sätze bleiben erhalten.",
+          confirmClear: "Alle letzten Nachrichten löschen?",
+          guide: "Zum Tippen oder Diktieren antippen. Mit „Fertig“ den Text vergrößern. Für Sätze nach unten wischen. Löschen lässt sich 6 Sekunden lang rückgängig machen.",
+          installApple: "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+          installAndroid: "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+          download: "HTML für die Offline-Nutzung laden",
+          downloadError: "Online erneut versuchen.",
+          author: "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
           lang: 'de',
           title: 'Großschrift-Tafel',
-          placeholderDesktop: `Einfach lostippen… (${APP_VERSION})`,
-          placeholderTouch: `Zum Tippen berühren oder nach unten wischen… (${APP_VERSION})`,
+          placeholderDesktop: `Einfach lostippen…`,
+          placeholderTouch: `Zum Tippen berühren oder nach unten wischen…`,
           done: 'Fertig',
           clear: 'Löschen',
           undo: 'Rückgängig',
@@ -831,8 +1001,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: 'Schließen',
           add: 'Hinzufügen',
           addPlaceholder: 'Häufigen Satz hinzufügen…',
-          pullKeep: '↓ Weiter ziehen für Häufig / Zuletzt',
-          pullRelease: '↑ Loslassen zum Öffnen',
           emptyCommon: 'Noch keine häufigen Sätze. Oben hinzufügen oder in Zuletzt ★ tippen.',
           emptyRecent: 'Noch kein Verlauf. Gelöschte Texte werden hier automatisch gespeichert.',
           removeCommon: 'Entfernen',
@@ -848,10 +1016,22 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         fr: {
+          name: "Français",
+          language: "Langue",
+          auto: "Automatique",
+          privateLabel: "Ne pas enregistrer les conversations",
+          privacyInfo: "Le brouillon et l’historique restent sur cet appareil. Activer cette option supprime le brouillon enregistré et masque l’historique. Les phrases sont conservées.",
+          confirmClear: "Effacer tous les messages récents ?",
+          guide: "Touchez pour écrire ou dicter au clavier. Terminez pour agrandir le texte. Balayez vers le bas pour voir les phrases. Vous avez 6 secondes pour annuler l’effacement.",
+          installApple: "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+          installAndroid: "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+          download: "Télécharger le fichier HTML hors ligne",
+          downloadError: "Réessayez en ligne.",
+          author: "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
           lang: 'fr',
           title: 'Tableau Grand Texte',
-          placeholderDesktop: `Commencez à écrire… (${APP_VERSION})`,
-          placeholderTouch: `Touchez pour écrire ou glissez vers le bas… (${APP_VERSION})`,
+          placeholderDesktop: `Commencez à écrire…`,
+          placeholderTouch: `Touchez pour écrire ou glissez vers le bas…`,
           done: 'Terminé',
           clear: 'Effacer',
           undo: 'Annuler',
@@ -861,8 +1041,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: 'Fermer',
           add: 'Ajouter',
           addPlaceholder: 'Ajouter une phrase fréquente…',
-          pullKeep: '↓ Continuez à tirer pour les phrases',
-          pullRelease: '↑ Relâchez pour ouvrir Fréquentes / Récentes',
           emptyCommon: 'Aucune phrase fréquente. Ajoutez-en une ci-dessus ou touchez ★ dans Récentes.',
           emptyRecent: 'Aucun historique. Les textes effacés sont enregistrés ici automatiquement.',
           removeCommon: 'Supprimer',
@@ -878,10 +1056,22 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         it: {
+          name: "Italiano",
+          language: "Lingua",
+          auto: "Automatica",
+          privateLabel: "Non salvare le conversazioni",
+          privacyInfo: "Bozza e cronologia restano sul dispositivo. Attivando l’opzione si elimina la bozza salvata e si nasconde la cronologia. Le frasi restano disponibili.",
+          confirmClear: "Cancellare tutti i messaggi recenti?",
+          guide: "Tocca per scrivere o dettare con la tastiera. Tocca Fine per ingrandire. Scorri verso il basso per le frasi. Puoi annullare la cancellazione entro 6 secondi.",
+          installApple: "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+          installAndroid: "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+          download: "Scarica HTML per l’uso offline",
+          downloadError: "Riprova quando sei online.",
+          author: "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
           lang: 'it',
           title: 'Lavagna Testo Grande',
-          placeholderDesktop: `Inizia a scrivere… (${APP_VERSION})`,
-          placeholderTouch: `Tocca per scrivere o scorri verso il basso… (${APP_VERSION})`,
+          placeholderDesktop: `Inizia a scrivere…`,
+          placeholderTouch: `Tocca per scrivere o scorri verso il basso…`,
           done: 'Fatto',
           clear: 'Cancella',
           undo: 'Annulla',
@@ -891,8 +1081,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: 'Chiudi',
           add: 'Aggiungi',
           addPlaceholder: 'Aggiungi frase frequente…',
-          pullKeep: '↓ Continua a trascinare per le frasi',
-          pullRelease: '↑ Rilascia per aprire Frequenti / Recenti',
           emptyCommon: 'Nessuna frase frequente. Aggiungila sopra o tocca ★ in Recenti.',
           emptyRecent: 'Nessuna cronologia. I testi cancellati vengono salvati qui automaticamente.',
           removeCommon: 'Rimuovi',
@@ -908,10 +1096,22 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         tr: {
+          name: "Türkçe",
+          language: "Dil",
+          auto: "Otomatik",
+          privateLabel: "Konuşmaları kaydetme",
+          privacyInfo: "Taslak ve geçmiş cihazda saklanır. Bu seçenek kayıtlı taslağı siler ve geçmişi gizler. Sık kullanılan ifadeler korunur.",
+          confirmClear: "Son mesajların tümü silinsin mi?",
+          guide: "Yazmak veya klavyeyle dikte etmek için dokunun. Bitti ile büyütün. İfadeler için aşağı kaydırın. Silmeyi 6 saniye içinde geri alabilirsiniz.",
+          installApple: "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+          installAndroid: "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+          download: "Çevrimdışı HTML dosyasını indir",
+          downloadError: "Çevrimiçiyken tekrar deneyin.",
+          author: "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
           lang: 'tr',
           title: 'Büyük Yazı Panosu',
-          placeholderDesktop: `Yazmaya başlayın… (${APP_VERSION})`,
-          placeholderTouch: `Yazmak için dokunun veya aşağı kaydırın… (${APP_VERSION})`,
+          placeholderDesktop: `Yazmaya başlayın…`,
+          placeholderTouch: `Yazmak için dokunun veya aşağı kaydırın…`,
           done: 'Bitti',
           clear: 'Temizle',
           undo: 'Geri Al',
@@ -921,8 +1121,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: 'Kapat',
           add: 'Ekle',
           addPlaceholder: 'Sık kullanılan cümle ekle…',
-          pullKeep: '↓ Cümleler için aşağı çekmeye devam edin',
-          pullRelease: '↑ Açmak için bırakın',
           emptyCommon: 'Henüz kayıtlı cümle yok. Yukarıdan ekleyin veya Son kısmında ★ simgesine dokunun.',
           emptyRecent: 'Henüz geçmiş yok. Temizlenen metinler buraya otomatik kaydedilir.',
           removeCommon: 'Kaldır',
@@ -938,10 +1136,22 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         ru: {
+          name: "Русский",
+          language: "Язык",
+          auto: "Автоматически",
+          privateLabel: "Не сохранять разговоры",
+          privacyInfo: "Черновик и история хранятся на устройстве. При включении сохранённый черновик удаляется, а история скрывается. Частые фразы остаются.",
+          confirmClear: "Очистить всю историю сообщений?",
+          guide: "Коснитесь экрана, чтобы ввести или надиктовать текст с клавиатуры. Нажмите «Готово» для показа. Смахните вниз для выбора фразы. Удаление можно отменить в течение 6 секунд.",
+          installApple: "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+          installAndroid: "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+          download: "Скачать HTML для работы офлайн",
+          downloadError: "Повторите попытку при подключении к сети.",
+          author: "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
           lang: 'ru',
           title: 'Доска Крупного Текста',
-          placeholderDesktop: `Начните печатать… (${APP_VERSION})`,
-          placeholderTouch: `Нажмите для ввода или потяните вниз… (${APP_VERSION})`,
+          placeholderDesktop: `Начните печатать…`,
+          placeholderTouch: `Нажмите для ввода или потяните вниз…`,
           done: 'Готово',
           clear: 'Очистить',
           undo: 'Вернуть',
@@ -951,8 +1161,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: 'Закрыть',
           add: 'Добавить',
           addPlaceholder: 'Добавить частую фразу…',
-          pullKeep: '↓ Потяните ниже, чтобы открыть фразы',
-          pullRelease: '↑ Отпустите, чтобы открыть Частые / Недавние',
           emptyCommon: 'Пока нет частых фраз. Добавьте выше или нажмите ★ в Недавних.',
           emptyRecent: 'История пока пуста. Очищенные сообщения сохраняются здесь автоматически.',
           removeCommon: 'Удалить',
@@ -968,11 +1176,23 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         ar: {
+          name: "العربية",
+          language: "اللغة",
+          auto: "تلقائي",
+          privateLabel: "عدم حفظ المحادثات",
+          privacyInfo: "تُحفظ المسودة والرسائل الأخيرة على الجهاز. عند التفعيل تُحذف المسودة المحفوظة وتُخفى الرسائل القديمة. تبقى العبارات المحفوظة.",
+          confirmClear: "هل تريد مسح كل الرسائل الأخيرة؟",
+          guide: "اضغط للكتابة أو الإملاء بلوحة المفاتيح. اضغط على «تم» للتكبير. اسحب لأسفل لاختيار عبارة. يمكنك التراجع خلال 6 ثوانٍ من المسح.",
+          installApple: "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+          installAndroid: "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+          download: "تنزيل ملف HTML للعمل دون اتصال",
+          downloadError: "أعد المحاولة عند الاتصال.",
+          author: "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
           lang: 'ar',
           dir: 'rtl',
           title: 'لوحة النص الكبير',
-          placeholderDesktop: `ابدأ الكتابة… (${APP_VERSION})`,
-          placeholderTouch: `اضغط للكتابة أو اسحب للأسفل للعبارات… (${APP_VERSION})`,
+          placeholderDesktop: `ابدأ الكتابة…`,
+          placeholderTouch: `اضغط للكتابة أو اسحب للأسفل للعبارات…`,
           done: 'تم',
           clear: 'مسح',
           undo: 'تراجع',
@@ -982,8 +1202,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: 'إغلاق',
           add: 'إضافة',
           addPlaceholder: 'أضف عبارة شائعة…',
-          pullKeep: '↓ استمر بالسحب لفتح العبارات',
-          pullRelease: '↑ اترك لفتح الشائعة / الأخيرة',
           emptyCommon: 'لا توجد عبارات شائعة بعد. أضف واحدة أعلاه أو اضغط ★ في الأخيرة.',
           emptyRecent: 'لا يوجد سجل بعد. يتم حفظ النصوص الممسوحة هنا تلقائياً.',
           removeCommon: 'حذف',
@@ -999,10 +1217,22 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         hi: {
+          name: "हिन्दी",
+          language: "भाषा",
+          auto: "स्वचालित",
+          privateLabel: "बातचीत सेव न करें",
+          privacyInfo: "ड्राफ़्ट और हाल के संदेश इसी डिवाइस पर रहते हैं। इसे चालू करने पर सहेजा गया ड्राफ़्ट मिट जाता है और पुराने संदेश छिप जाते हैं। पसंदीदा वाक्य बने रहते हैं।",
+          confirmClear: "सभी हाल के संदेश मिटाएँ?",
+          guide: "लिखने या कीबोर्ड से बोलकर टाइप करने के लिए टैप करें। पूरा होने पर टेक्स्ट बड़ा करें। वाक्यों के लिए नीचे स्वाइप करें। मिटाने के 6 सेकंड के अंदर वापस ला सकते हैं।",
+          installApple: "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+          installAndroid: "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+          download: "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+          downloadError: "ऑनलाइन होने पर फिर कोशिश करें।",
+          author: "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
           lang: 'hi',
           title: 'बड़ा टेक्स्ट बोर्ड',
-          placeholderDesktop: `लिखना शुरू करें… (${APP_VERSION})`,
-          placeholderTouch: `लिखने के लिए टैप करें, या नीचे स्वाइप करें… (${APP_VERSION})`,
+          placeholderDesktop: `लिखना शुरू करें…`,
+          placeholderTouch: `लिखने के लिए टैप करें, या नीचे स्वाइप करें…`,
           done: 'हो गया',
           clear: 'साफ़ करें',
           undo: 'वापस लाएँ',
@@ -1012,8 +1242,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: 'बंद करें',
           add: 'जोड़ें',
           addPlaceholder: 'अक्सर बोला जाने वाला वाक्य जोड़ें…',
-          pullKeep: '↓ वाक्यों के लिए नीचे खींचते रहें',
-          pullRelease: '↑ खोलने के लिए छोड़ें',
           emptyCommon: 'अभी कोई वाक्य नहीं है। ऊपर जोड़ें या हाल के में ★ दबाएँ।',
           emptyRecent: 'अभी कोई इतिहास नहीं है। साफ़ किए गए संदेश यहाँ अपने आप सहेजे जाते हैं।',
           removeCommon: 'हटाएँ',
@@ -1029,10 +1257,22 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           ],
         },
         th: {
+          name: "ไทย",
+          language: "ภาษา",
+          auto: "อัตโนมัติ",
+          privateLabel: "ไม่บันทึกบทสนทนา",
+          privacyInfo: "ปกติจะเก็บฉบับร่างและข้อความล่าสุดไว้ในอุปกรณ์ เมื่อเปิดใช้ ระบบจะลบฉบับร่างที่บันทึกไว้และซ่อนประวัติ แต่ยังเก็บวลีที่ใช้บ่อย",
+          confirmClear: "ลบข้อความล่าสุดทั้งหมดไหม",
+          guide: "แตะเพื่อพิมพ์หรือพูดผ่านแป้นพิมพ์ แตะเสร็จเพื่อขยายข้อความ ปัดลงเพื่อเลือกวลี ย้อนกลับได้ภายใน 6 วินาทีหลังลบ",
+          installApple: "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+          installAndroid: "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+          download: "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+          downloadError: "ลองอีกครั้งเมื่อออนไลน์",
+          author: "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
           lang: 'th',
           title: 'กระดานอักษรใหญ่',
-          placeholderDesktop: `เริ่มพิมพ์ได้เลย… (${APP_VERSION})`,
-          placeholderTouch: `แตะเพื่อพิมพ์ หรือปัดลงเพื่อดูประโยคที่ใช้บ่อย… (${APP_VERSION})`,
+          placeholderDesktop: `เริ่มพิมพ์ได้เลย…`,
+          placeholderTouch: `แตะเพื่อพิมพ์ หรือปัดลงเพื่อดูประโยคที่ใช้บ่อย…`,
           done: 'เสร็จ',
           clear: 'ล้าง',
           undo: 'เลิกทำ',
@@ -1042,8 +1282,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           close: 'ปิด',
           add: 'เพิ่ม',
           addPlaceholder: 'เพิ่มประโยคที่ใช้บ่อย…',
-          pullKeep: '↓ ดึงลงต่อเพื่อเปิดประโยคที่ใช้บ่อย',
-          pullRelease: '↑ ปล่อยเพื่อเปิด ใช้บ่อย / ล่าสุด',
           emptyCommon: 'ยังไม่มีประโยคที่ใช้บ่อย เพิ่มด้านบนหรือแตะ ★ ในหน้าล่าสุด',
           emptyRecent: 'ยังไม่มีประวัติ ข้อความที่ล้างจะถูกบันทึกไว้ที่นี่อัตโนมัติ',
           removeCommon: 'ลบ',
@@ -1060,53 +1298,49 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
         },
       };
 
-      const SUPPORTED_BASES = [
-        'en', 'ja', 'ko', 'es', 'pt', 'id', 'vi',
-        'de', 'fr', 'it', 'tr', 'ru', 'ar', 'hi', 'th',
-      ];
-
       function normalizeLocale(raw) {
-        const code = String(raw || '').trim().toLowerCase().replace('_', '-');
-        if (!code) return null;
-        if (code.startsWith('zh')) {
-          if (code.includes('hans') || code.includes('-cn') || code.includes('-sg')) {
-            return 'zh-CN';
-          }
-          return 'zh-TW';
+        const [base, ...parts] = String(raw || '').trim().toLowerCase().replaceAll('_', '-').split('-');
+        if (base === 'zh') {
+          if (parts.includes('hant')) return 'zh-TW';
+          return parts.some(tag => ['hans','cn','sg'].includes(tag)) ? 'zh-CN' : 'zh-TW';
         }
-        const base = code.split('-')[0];
-        if (SUPPORTED_BASES.includes(base)) {
-          return base;
-        }
-        return null;
+        return Object.hasOwn(I18N, base) ? base : null;
       }
 
-      function detectLocale() {
+      function stored(key) {
+        try { return localStorage.getItem(key); } catch { return null; }
+      }
+
+      function remember(key, value) {
         try {
-          const param = new URLSearchParams(window.location.search).get('lang');
-          const fromParam = normalizeLocale(param);
-          if (fromParam) return fromParam;
-        } catch {}
-
-        const langs =
-          Array.isArray(navigator.languages) && navigator.languages.length > 0
-            ? navigator.languages
-            : [navigator.language || 'en'];
-        for (const raw of langs) {
-          const matched = normalizeLocale(raw);
-          if (matched) return matched;
-        }
-        return 'en';
+          if (value === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, value);
+        } catch { /* Storage may be blocked. Keep the session usable. */ }
       }
 
-      const t = I18N[detectLocale()];
+      function automatic() {
+        return normalizeLocale(navigator.languages?.[0] || navigator.language) || 'en';
+      }
 
+      const byId = id => document.getElementById(id);
+      const preferred = normalizeLocale(stored(STORAGE_KEYS.language));
+      const direct = normalizeLocale(new URLSearchParams(location.search).get('lang'));
+      let code = direct || preferred || automatic();
+      let t = I18N[code];
+      const guide = byId('appGuide');
+      const undo = byId('undo');
+      let undoTimer, lastCleared = '';
+      let privateMode = stored(STORAGE_KEYS.private) === '1';
+      // Text begun in private stays private until the board is cleared or replaced.
+      let privateDraft = false;
+      window.addEventListener('pageshow', event => {
+        if (event.persisted && stored(STORAGE_KEYS.private) === '1' && !privateMode) setPrivacy(true);
+      });
       const app = document.getElementById('app');
       const stage = document.getElementById('stage');
       const board = document.getElementById('board');
       const measurer = document.getElementById('measurer');
       const toolbarDock = document.getElementById('toolbarDock');
-      const pullHint = document.getElementById('pullHint');
 
       const btnDone = document.getElementById('btnDone');
       const btnClear = document.getElementById('btnClear');
@@ -1139,7 +1373,7 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
       let dismissRestoreTimer = null;
       let ignoreFocusUntil = 0;
       let activeTab = 'common';
-      let recentList = loadList(STORAGE_KEYS.recent, []);
+      let recentList = privateMode ? [] : loadList(STORAGE_KEYS.recent, []);
       let commonList = loadList(STORAGE_KEYS.common, t.defaultCommon);
 
       function loadList(key, fallback) {
@@ -1159,7 +1393,38 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
         } catch {}
       }
 
+      function saveDraft() {
+        if (!privateMode && stored(STORAGE_KEYS.private) === '1') setPrivacy(true);
+        if (!board.value) privateDraft = false;
+        else if (privateMode) privateDraft = true;
+        if (!privateMode && !privateDraft) remember(STORAGE_KEYS.text, board.value || null);
+      }
+
+      function setPrivacy(active) {
+        privateMode = active;
+        byId('privacy').checked = active;
+        if (active) {
+          privateDraft = Boolean(board.value);
+          remember(STORAGE_KEYS.text, null);
+          recentList = [];
+        } else {
+          recentList = loadList(STORAGE_KEYS.recent, []);
+        }
+        forgetUndo();
+        if (sheet.classList.contains('open')) renderSheet();
+      }
+
+      byId('privacy').onchange = event => {
+        const active = event.target.checked;
+        remember(STORAGE_KEYS.private, active ? '1' : null);
+        setPrivacy(active);
+      };
+      window.addEventListener('storage', event => {
+        if (event.key === STORAGE_KEYS.private) setPrivacy(event.newValue === '1');
+      });
+
       function pushRecent(text) {
+        if (privateMode || privateDraft || stored(STORAGE_KEYS.private) === '1') return;
         const cleaned = text.trim();
         if (!cleaned) return;
         recentList = [cleaned, ...recentList.filter((item) => item !== cleaned)].slice(0, 20);
@@ -1187,7 +1452,8 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
         btnDone.style.display = showDone ? 'inline-flex' : 'none';
         btnClear.style.display = showClear ? 'inline-flex' : 'none';
 
-        const anyVisible = showDone || showClear;
+        document.body.classList.toggle('presenting', hasText && !isEditing && !guide.open);
+        const anyVisible = showDone || showClear || !undo.hidden;
         toolbarDock.classList.toggle('hidden', !anyVisible);
 
         scheduleToolbarDim();
@@ -1205,21 +1471,23 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
 
       /* 永遠自動計算能塞進可視區域的最大字體大小 */
       function fitText() {
-        if (toolbarDock.classList.contains('hidden')) {
-          stage.style.paddingBottom = '';
-        } else {
-          const dockRect = toolbarDock.getBoundingClientRect();
-          const appRect = app.getBoundingClientRect();
-          const dockReserve = Math.max(48, Math.ceil(appRect.bottom - dockRect.top) + 4);
-          stage.style.paddingBottom = dockReserve + 'px';
-        }
+        const bottom = app.getBoundingClientRect().bottom;
+        const dock = toolbarDock.getBoundingClientRect();
+        const help = byId('appHelp').getBoundingClientRect();
+        // Leave the last line and version clear of the bottom-right Help button.
+        // When the keyboard opens, Help can be outside the visual viewport.
+        const reserve = Math.max(
+          dock.height ? Math.max(48, bottom - dock.top + 4) : 0,
+          !board.value && help.height ? bottom - help.top + 4 : 0
+        );
+        stage.style.paddingBottom = reserve > 0 ? Math.ceil(reserve) + 'px' : '';
 
         const style = getComputedStyle(stage);
         const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
         const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
         const rect = stage.getBoundingClientRect();
         const availW = Math.max(120, rect.width - padX);
-        const availH = Math.max(80, rect.height - padY);
+        const availH = Math.max(1, rect.height - padY);
         const isPlaceholder = !board.value;
         const text = board.value || board.placeholder;
 
@@ -1239,8 +1507,8 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
         }
 
         // 保留垂直安全餘量，避免 iOS textarea 下緣括號／降部字尾被裁切
-        const safeH = Math.max(60, availH - 18);
-        const minSize = 24;
+        const safeH = Math.max(1, availH - 18);
+        const minSize = isPlaceholder ? 16 : 24;
         const maxSize = Math.min(Math.floor(safeH * 0.88), 380);
         let low = minSize;
         let high = Math.max(minSize, maxSize);
@@ -1278,6 +1546,14 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
             board.scrollTop = 0;
           }
         } else {
+          // Native placeholders may wrap differently from the measuring element.
+          // Let the keyboard finish moving, then fit the actual available height.
+          if (board.scrollHeight > board.clientHeight) {
+            board.style.height = Math.min(availH, board.scrollHeight + 4) + 'px';
+            while (board.scrollHeight > board.clientHeight + 1 && best > minSize) {
+              board.style.fontSize = --best + 'px';
+            }
+          }
           board.scrollTop = 0;
         }
       }
@@ -1302,32 +1578,49 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
         }, 320);
       }
 
-      function clearBoard() {
-        const current = board.value;
-        if (!current.trim()) return;
-        pushRecent(current);
-        board.value = '';
-        try {
-          localStorage.removeItem(STORAGE_KEYS.text);
-        } catch {}
-        board.readOnly = false;
-        board.focus();
+      function forgetUndo() {
+        clearTimeout(undoTimer);
+        lastCleared = '';
+        undo.hidden = true;
         syncToolbar();
         fitText();
       }
 
+      let clearedPrivate = false;
+      function clearBoard() {
+        if (!board.value.trim()) return;
+        clearTimeout(undoTimer);
+        lastCleared = board.value;
+        clearedPrivate = privateDraft || privateMode;
+        pushRecent(lastCleared);
+        board.value = '';
+        saveDraft();
+        board.readOnly = false;
+        board.focus();
+        undo.hidden = false;
+        undoTimer = setTimeout(forgetUndo, 6000);
+        syncToolbar();
+        fitText();
+      }
+
+      undo.addEventListener('pointerdown', e => e.preventDefault());
+      undo.onclick = () => {
+        if (!lastCleared || board.value) return;
+        board.value = lastCleared;
+        privateDraft = clearedPrivate;
+        saveDraft();
+        forgetUndo();
+        board.focus();
+      };
+
       function selectPhrase(text) {
-        if (board.value.trim() && board.value.trim() !== text) {
-          pushRecent(board.value);
-        }
+        if (board.value.trim() && board.value.trim() !== text) pushRecent(board.value);
         board.value = text;
-        try {
-          localStorage.setItem(STORAGE_KEYS.text, text);
-        } catch {}
+        privateDraft = privateMode;
+        saveDraft();
+        forgetUndo();
         closeSheet();
-        if (isTouch) {
-          board.blur();
-        }
+        if (isTouch) board.blur();
         syncToolbar();
         fitText();
       }
@@ -1335,9 +1628,9 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
       function renderSheet() {
         const isCommon = activeTab === 'common';
         tabCommon.classList.toggle('active', isCommon);
-        tabCommon.setAttribute('aria-selected', String(isCommon));
+        tabCommon.setAttribute('aria-pressed', String(isCommon));
         tabRecent.classList.toggle('active', !isCommon);
-        tabRecent.setAttribute('aria-selected', String(!isCommon));
+        tabRecent.setAttribute('aria-pressed', String(!isCommon));
 
         addCommonForm.classList.toggle('hidden', !isCommon);
         btnClearRecent.style.display = !isCommon && recentList.length > 0 ? 'inline-flex' : 'none';
@@ -1348,7 +1641,7 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
         if (list.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'sheet-empty';
-          empty.textContent = isCommon ? t.emptyCommon : t.emptyRecent;
+          empty.textContent = isCommon ? t.emptyCommon : privateMode ? t.privateLabel : t.emptyRecent;
           phraseList.appendChild(empty);
           return;
         }
@@ -1378,6 +1671,7 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
             actionBtn.addEventListener('click', () => toggleCommonPhrase(item));
           }
 
+          actionBtn.setAttribute('aria-label', actionBtn.title);
           row.appendChild(btn);
           row.appendChild(actionBtn);
           phraseList.appendChild(row);
@@ -1388,19 +1682,27 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
         activeTab = tab;
         board.blur();
         renderSheet();
+        app.inert = true;
+        sheet.inert = false;
         sheet.classList.add('open');
+        (activeTab === 'common' ? tabCommon : tabRecent).focus({preventScroll:true});
         sheetBackdrop.classList.add('open');
         toolbarDock.classList.remove('dimmed');
       }
 
       function closeSheet() {
         sheet.classList.remove('open');
+        sheet.inert = true;
+        app.inert = false;
+        if (!isTouch) board.focus();
         sheetBackdrop.classList.remove('open');
         addCommonInput.blur();
         scheduleToolbarDim();
       }
 
+      let viewportFrame;
       function syncViewportHeight() {
+        sheet.style.setProperty('--visible', (window.visualViewport?.height || innerHeight) + 'px');
         if (window.visualViewport) {
           const vw = window.visualViewport.width;
           const vh = window.visualViewport.height;
@@ -1437,6 +1739,9 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
           }
         }
         fitText();
+        // iOS can report more than one height while opening or closing the keyboard.
+        cancelAnimationFrame(viewportFrame);
+        viewportFrame = requestAnimationFrame(fitText);
       }
 
       // 從螢幕中間往下滑開啟「常用 / 最近」
@@ -1450,13 +1755,13 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
         (e) => {
           if (sheet.classList.contains('open') || e.touches.length !== 1) return;
           if (board.scrollTop > 0) return;
-          const t = e.touches[0];
+          const point = e.touches[0];
           const rect = stage.getBoundingClientRect();
-          const relY = (t.clientY - rect.top) / Math.max(1, rect.height);
+          const relY = (point.clientY - rect.top) / Math.max(1, rect.height);
           // 避開最頂端系統手勢區與最底端工具列，從螢幕中段下滑觸發
           if (relY >= 0.1 && relY <= 0.88) {
-            pullStartX = t.clientX;
-            pullStartY = t.clientY;
+            pullStartX = point.clientX;
+            pullStartY = point.clientY;
             pullTracking = true;
             pullTriggered = false;
           }
@@ -1468,20 +1773,17 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
         'touchmove',
         (e) => {
           if (!pullTracking || e.touches.length !== 1) return;
-          const t = e.touches[0];
-          const dx = t.clientX - pullStartX;
-          const dy = t.clientY - pullStartY;
+          const point = e.touches[0];
+          const dx = point.clientX - pullStartX;
+          const dy = point.clientY - pullStartY;
           if (dy < 0 || Math.abs(dx) > dy * 0.85) {
             pullTracking = false;
-            pullHint.classList.remove('active');
             return;
           }
           if (dy > 14 && board.scrollTop <= 0) {
             e.preventDefault();
-            pullHint.classList.add('active');
-            pullTriggered = dy >= 58;
-            pullHint.textContent = pullTriggered ? t.pullRelease : t.pullKeep;
           }
+          pullTriggered = dy >= 58 && board.scrollTop <= 0;
         },
         { passive: false }
       );
@@ -1491,14 +1793,13 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
         const shouldOpen = pullTriggered;
         pullTracking = false;
         pullTriggered = false;
-        pullHint.classList.remove('active');
         if (shouldOpen) {
           openSheet();
         }
       }
 
       stage.addEventListener('touchend', endPullGesture, { passive: true });
-      stage.addEventListener('touchcancel', endPullGesture, { passive: true });
+      stage.addEventListener('touchcancel', () => { pullTriggered = false; endPullGesture(); }, { passive: true });
 
       // 在面板上往上滑關閉
       let sheetSwipeStartY = 0;
@@ -1559,9 +1860,8 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
       });
 
       board.addEventListener('input', () => {
-        try {
-          localStorage.setItem(STORAGE_KEYS.text, board.value);
-        } catch {}
+        if (lastCleared) forgetUndo();
+        saveDraft();
         syncToolbar();
         fitText();
       });
@@ -1606,6 +1906,7 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
       });
 
       btnClearRecent.addEventListener('click', () => {
+        if (privateMode || !recentList.length || !confirm(t.confirmClear)) return;
         recentList = [];
         saveList(STORAGE_KEYS.recent, recentList);
         renderSheet();
@@ -1625,12 +1926,13 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
       });
 
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          if (sheet.classList.contains('open')) {
-            closeSheet();
-          } else if (!isComposing) {
-            clearBoard();
-          }
+        if (guide.open || isComposing || e.isComposing || e.defaultPrevented) return;
+        if (e.key === 'F2' && !sheet.classList.contains('open')) {
+          e.preventDefault();
+          openSheet();
+        } else if (e.key === 'Escape' && !e.repeat) {
+          if (sheet.classList.contains('open')) closeSheet();
+          else if (e.target === board) clearBoard();
         }
       });
 
@@ -1644,10 +1946,6 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
         window.visualViewport.addEventListener('scroll', syncViewportHeight);
       }
 
-      // 套用語系文案
-      document.documentElement.lang = t.lang;
-      document.documentElement.dir = t.dir || 'ltr';
-      // Installation follows the interface, independently of practice content.
       const homeNames = {
         "en": "Big text board",
         "zh-TW": "大字對話板",
@@ -1675,36 +1973,107 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
         for (const meta of document.querySelectorAll('meta[name="apple-mobile-web-app-title"],meta[name="application-name"]')) {
           meta.content = name;
         }
+        /* <!-- site:manifest --> */
         const link = document.getElementById('installManifest');
         if (!link || location.protocol === 'file:') return;
-        const url = code === 'en' ? './manifest.json' : './manifest-' + code + '.webmanifest';
+        let url = code === 'en' ? './manifest.json' : './manifest-' + code + '.webmanifest';
+        if (navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches) {
+          url += '?__assets=installed';
+        }
         if (link.getAttribute('href') !== url) link.setAttribute('href', url);
+        /* <!-- /site:manifest --> */
       }
-      const code = t.lang === 'zh-Hant-TW' ? 'zh-TW' : t.lang === 'zh-Hans-CN' ? 'zh-CN' : t.lang;
-      updateInstallName(code);
-      board.placeholder = isTouch ? t.placeholderTouch : t.placeholderDesktop;
-      btnDone.textContent = t.done;
-      btnClear.textContent = t.clear;
-      tabCommon.textContent = t.common;
-      tabRecent.textContent = t.recent;
-      btnClearRecent.textContent = t.clearRecent;
-      btnCloseSheet.textContent = t.close;
-      btnAddCommon.textContent = t.add;
-      addCommonInput.placeholder = t.addPlaceholder;
-      pullHint.textContent = t.pullRelease;
+      // Apply a language in place. Do not reset the draft, custom phrases or focus.
+      const select = byId('langSelect');
+      select.add(new Option('', ''));
+      for (const key of Object.keys(homeNames)) select.add(new Option(I18N[key].name, key));
+      select.value = direct || preferred || '';
+      // Direct links are temporary. The next explicit selection replaces only lang.
+      select.onchange = () => {
+        remember(STORAGE_KEYS.language, select.value || null);
+        const url = new URL(location.href);
+        url.searchParams.delete('lang');
+        try { history.replaceState(history.state, '', url); } catch {}
+        applyLanguage(select.value || automatic());
+      };
 
-      try {
-        const savedText = localStorage.getItem(STORAGE_KEYS.text);
-        if (savedText) board.value = savedText;
-      } catch {}
-
-      syncToolbar();
+      function applyLanguage(next) {
+        if (stored(STORAGE_KEYS.common) === null &&
+            JSON.stringify(commonList) === JSON.stringify(t.defaultCommon)) {
+          commonList = [...I18N[next].defaultCommon];
+        }
+        code = next;
+        t = I18N[code];
+        document.documentElement.lang = code;
+        document.documentElement.dir = t.dir || 'ltr';
+        updateInstallName(code);
+        byId('guideTitle').textContent = homeNames[code];
+        select.options[0].textContent = t.auto;
+        board.placeholder = (isTouch ? t.placeholderTouch : t.placeholderDesktop) + ' (' + APP_VERSION + ')';
+        board.setAttribute('aria-label', t.title);
+        addCommonInput.placeholder = t.addPlaceholder;
+        addCommonInput.setAttribute('aria-label', t.addPlaceholder);
+        const phrases = t.common + ' / ' + t.recent;
+        sheet.setAttribute('aria-label', phrases);
+        byId('closeGuide').setAttribute('aria-label', t.close);
+        for (const [id, label] of Object.entries({
+          btnDone:t.done, btnClear:t.clear, undo:t.undo, tabCommon:t.common, tabRecent:t.recent,
+          btnClearRecent:t.clearRecent, btnCloseSheet:t.close, btnAddCommon:t.add, phrases:isTouch ? phrases : phrases+' · F2',
+          languageLabel:t.language, privacyLabel:t.privateLabel, privacyInfo:t.privacyInfo,
+          instructions:t.guide, apple:'iPhone / iPad · '+t.installApple, android:'Android · '+t.installAndroid,
+          author:t.author, download:t.download+' · Ctrl+S / ⌘S'
+        })) if (byId(id)) byId(id).textContent = label;
+        syncToolbar();
+        fitText();
+      }
+      guide.addEventListener('close', () => {
+        syncToolbar();
+        fitText();
+      });
+      byId('phrases').onclick = () => { guide.close(); openSheet(); };
+      /* <!-- site:download --> */
+      // Both download paths read a clean build, never the live DOM.
+      const link = byId('download');
+      link.download = 'bigTextBoard-' + APP_VERSION + '.html';
+      link.addEventListener('click', async event => {
+        event.preventDefault();
+        const status = byId('downloadStatus');
+        status.textContent = '';
+        try {
+          const url = new URL(link.href);
+          const installed = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches;
+          url.searchParams.set('__assets', installed ? 'installed' : 'browser');
+          const response = await fetch(url, {cache:'no-store'});
+          const source = await response.text();
+          if (!response.ok || !source.includes("const APP_VERSION = '" + APP_VERSION + "';") ||
+              !source.includes('Content-Security-Policy') || !source.includes('MIT License')) throw Error();
+          const file = document.createElement('a');
+          file.href = URL.createObjectURL(new Blob([source], {type:'text/html;charset=utf-8'}));
+          file.download = link.download;
+          file.click();
+          setTimeout(() => URL.revokeObjectURL(file.href), 60000);
+        } catch {
+          status.textContent = t.download + ' · ' + t.downloadError;
+          if (!guide.open) guide.showModal();
+        }
+      });
+      document.addEventListener('keydown', e => {
+        if (e.defaultPrevented || e.altKey || e.shiftKey || e.ctrlKey === e.metaKey || e.key.toLowerCase() !== 's') return;
+        e.preventDefault();
+        if (!e.repeat) link.click();
+      }, true);
+      /* <!-- /site:download --> */
+      byId('privacy').checked = privateMode;
+      if (!privateMode) board.value = stored(STORAGE_KEYS.text) || '';
+      applyLanguage(code);
       syncViewportHeight();
+      document.fonts?.ready.then(syncViewportHeight);
       if (!isTouch) {
         board.focus();
       }
     })();
   </script>
+  <!-- site:analytics -->
   <script>
   // Count public page visits only. Keep URL parameters and application data private.
   (() => {
@@ -1760,7 +2129,8 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
     else notice();
   })();
   </script>
-<dialog id="appGuide" aria-labelledby="appVersion"><button type="button" id="closeGuide" aria-label="Close">×</button><div class="app-release"><b id="appVersion"></b> <button type="button" id="update" hidden>Check for updates and install</button><div id="updateStatus" role="status"></div></div></dialog>
+
+<!-- /site:analytics -->
 <script>
 // Keep the current session intact. New files take effect on the next launch.
 (() => {
@@ -1801,13 +2171,18 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
     const t = text();
     help.setAttribute('aria-label', t[0]);
     el('appVersion').textContent = APP_VERSION;
-    button.textContent = t[1];
+    if (button) button.textContent = t[1];
+    status.textContent = t[8];
+    /* <!-- site:status --> */
     status.textContent = t[message] || (location.protocol === 'file:' ? t[8] : installedMode ? t[7] : t[6]);
+    /* <!-- /site:status --> */
   }
   render();
+  help.addEventListener('pointerdown', event => event.preventDefault());
   help.onclick = () => { render(); el('appGuide').showModal(); };
   el('closeGuide').onclick = () => el('appGuide').close();
   new MutationObserver(render).observe(document.documentElement, {attributes:true, attributeFilter:['lang']});
+  /* <!-- site:worker --> */
   if (location.protocol === 'file:' || !('serviceWorker' in navigator)) return;
   const workers = navigator.serviceWorker;
   workers.register('./sw.js', {updateViaCache:'none'}).catch(() => { message = 5; render(); });
@@ -1839,6 +2214,7 @@ body:has(.sheet.open, #board:not(:placeholder-shown):not(:focus)) #appHelp { dis
       render();
     }
   };
+  /* <!-- /site:worker --> */
 })();
 </script>
 </body>

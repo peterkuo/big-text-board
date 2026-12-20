@@ -1,60 +1,27 @@
-# AGENTS.md — AI Handoff & Architecture Guide
+# 大字對話板協作規則
 
-Welcome! This repository is intentionally designed to be **zero-dependency, single-file, and effortless for both humans and AI coding agents to fork, customize, and remix** (MIT Licensed).
+本專案是獨立的舊專案。先讀相鄰 webapp-kit 的 AGENTS.md、design.md、languages.md、legal.md、publishing.md，再讀 README.md、docs/HANDOFF.md 和目前工作區差異。使用繁體中文（台灣），先討論，確認實作後才動工。預覽後另外確認 Git 與 GH。未取得同意不暫存、提交、推送或發布。
 
----
+## 已確認的產品決定
 
-## 1. Product Goal & Design Philosophy
+- 用於與長輩、聽障者或在吵雜環境中面對面溝通。iPhone、iPad、Android 手機及平板優先，保留電腦操作。全螢幕深色，字盡量放大，輸入、修正及換句不要跳動。主畫面維持極簡。
+- 沿用原 v027 大字提示、顏色與排列。版號接在空白提示末尾，問號在右下角，展示時隱藏。這是頂部版號的專案例外。下滑叫出面板，全程不另顯示小字提示。完成只在手機虛擬鍵盤開啟時出現，展示僅留會淡化的清除。清除後短暫允許復原。
+- 問號內放語言、隱私、操作與安裝說明、離線下載、歷史版本、更新與署名。常用與最近支援中段下滑、問號入口及 F2。Esc 優先關閉浮層，組字期間不要清除。
+- 文字、最近紀錄與常用句限本機。私密模式不保存草稿和新對話，既有最近紀錄隱藏，常用句分開保存。保留舊儲存鍵，不回填私密內容。下載不得序列化目前頁面。
 
-**Big Text Board (大字對話板)** is a full-screen, giant-text communication board built for face-to-face conversations with seniors, people who are hard of hearing, or anyone in a noisy environment.
+## 架構與驗收
 
-Core principles:
-1. **Maximize text size above all else.** Every pixel of the viewport should serve readable typography.
-2. **Minimal, state-driven UI.** Never add permanent buttons unless strictly necessary.
-3. **Zero build step, zero runtime dependencies.** The entire web app lives in a single `index.html` and runs directly on GitHub Pages or from local disk.
-4. **Local-only user data.** Typed text, recent messages, and custom frequent phrases stay strictly in `localStorage`.
+- 主程式、樣式、18 語系、版號與安裝名稱在 index.html。versions.js 負責線上歷史清單，sw.js 管理兩種快取。保留語系介紹頁、網站地圖和原有驗證標籤。離線建置以標記去除網站專用區段。
+- 先核對 origin/main，預覽前執行 `node tools/prepare-preview.mjs`，再測試和刷新 Local。發布時使用已預覽的版號。建置、測試及預覽見 README。維護 MIT 全文、原權利人、TaiOne 純文字署名和臺灣寄語。自動產物跟來源一起檢查。歷史版保留各版授權與資料隔離。
+- 只有核准發布時才使用 tools/publish.mjs。保留此儲存庫的 Git 隱私身分，不改全域設定。正式部署與兩份目錄須分開核對。實機、模擬、未測項目分開記錄。
 
----
-
-## 2. Repository Structure
-
-| Path | Purpose |
-| :--- | :--- |
-| `index.html` | **Single source of truth for the entire app** (HTML + CSS + JS, 17-language i18n, auto-fit typography, swipe-down phrases sheet). |
-| `manifest.json` & `icon.svg` | Minimal PWA manifest (`display: "standalone"`) and SVG icon for full-screen Home Screen launch on Android & iOS. |
-| `<lang>/index.html` (17 dirs) | Lightweight static SEO landing pages (`zh-tw`, `zh-cn`, `en`, `ja`, `ko`, `es`, `pt`, `id`, `vi`, `de`, `fr`, `it`, `tr`, `ru`, `ar`, `hi`, `th`) linking into `../?lang=<locale>`. |
-| `sitemap.xml` & `robots.txt` | Search engine sitemap with bidirectional `xhtml:link` `hreflang` annotations. |
-| `README.md` | Multilingual overview and mobile setup instructions. |
-| `LICENSE` | MIT License. |
-
----
-
-## 3. App State Machine (`index.html`)
-
-```mermaid
-stateDiagram-v2
-    [*] --> Empty: Blank screen (0 buttons)
-    Empty --> Editing: Tap screen (keyboard opens)
-    Editing --> Display: Tap "Done" or close keyboard (giant full-screen text)
-    Display --> Editing: Tap text area to edit
-    Display --> Empty: Tap "Clear" (archives to Recent, opens keyboard)
-    Editing --> Empty: Tap "Clear" (clears immediately, keeps keyboard open)
-```
-
-- **Mid-screen swipe-down gesture** (10%–88% of viewport height when `board.scrollTop <= 0`) opens the **Frequent / Recent** phrases sheet without adding any toolbar buttons (every cleared message is archived into Recent automatically).
-- **Toolbar visibility rules (`syncToolbar`)**:
-  - `btnDone` (`完成`): visible only on touch devices while `isEditing === true` AND `isKeyboardOpen === true` (tracked via `visualViewport.height` so it never lingers when iOS skips `blur`).
-  - `btnClear` (`清除`): visible only when `board.value.trim().length > 0` (auto-dims after 2.4s in Display mode).
-
----
-
-## 4. Hard-Won Mobile Pitfalls (Do Not Regress!)
+## 原專案手持裝置避坑紀錄
 
 These behaviors were battle-tested on real iPhone Safari & Android Chrome devices:
 
 1. **Do NOT use `webkitSpeechRecognition` on iOS Safari.**
    - iOS Safari suffers from WebKit Bug #317741 where the 2nd recognition session silently loses hardware microphone access (URL bar shows mic icon, iOS status bar has no orange dot, `onresult` never fires).
-   - Instead, rely on the OS-native keyboard dictation microphone (iOS bottom-right 🎙️ / Android Gboard 🎙️), which is 100% reliable in both Safari and Home Screen standalone mode.
+   - Instead, rely on the OS-native keyboard dictation microphone (iOS bottom-right 🎙️ / Android Gboard 🎙️), subject to device settings and OS availability.
 2. **Keep `dismissKeyboard()` for the `Done` button on iOS.**
    - On iOS Safari, calling only `board.blur()` often fails to dismiss the keyboard during active IME/dictation, and hiding `btnDone` on `pointerdown` causes a ghost `click` to fall through to `#board` underneath and immediately re-open the keyboard.
    - `dismissKeyboard()` temporarily sets `board.readOnly = true`, blurs `board`, and enforces an `ignoreFocusUntil` (450ms) guard before restoring `readOnly = false` (320ms).
@@ -66,16 +33,3 @@ These behaviors were battle-tested on real iPhone Safari & Android Chrome device
    - Ensures the floating toolbar sits cleanly right above the virtual keyboard on mobile without wasting vertical space.
 
 ---
-
-## 5. Quick Customization & Remix Guide (歡迎魔改)
-
-- **Change theme / colors**: Edit CSS variables under `:root` in `index.html` (`--bg`, `--fg`, `--danger`, etc.).
-- **Add or edit languages / default phrases**: Update the `I18N` dictionary and `SUPPORTED_BASES` array in `index.html`.
-  - Locale priority: `?lang=xx` URL query parameter → `navigator.languages` → `'en'` fallback.
-  - Arabic (`ar`) sets `document.documentElement.dir = 'rtl'`.
-- **Analytics**: Replace or delete the `<script data-goatcounter="...">` tag near the bottom of `index.html` (and in `<lang>/index.html`) when forking.
-- **Version label**: Keep `APP_VERSION` and the initial placeholder in `index.html` in sync. Use lowercase `v` and an integer padded to at least three digits. Help and localized placeholders use the same value. See [handoff](docs/HANDOFF.md).
-- **Quick syntax check before committing**:
-  ```bash
-  node -e "const fs=require('fs'); const html=fs.readFileSync('index.html','utf8'); const m=html.match(/<script>([\s\S]*?)<\/script>/); new Function(m[1]); console.log('JS syntax OK');"
-  ```

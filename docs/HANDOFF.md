@@ -1,56 +1,35 @@
 # 大字對話板交接
 
-## 接手總覽（2026-12-20）
+## 目前狀態（2026-12-20）
 
-- **目前版本與分支**：`main` 乾淨且與 `origin/main` 同步於 `c619300`（**`v027`**，下一版請用 `v028`）。
-- **正式站與外部服務**：
-  - 正式站：`https://peterkuo.github.io/big-text-board/`（GitHub repo：`peterkuo/big-text-board`，MIT License）
-  - SEO / 驗證：17 語系落地頁（`<lang>/index.html`）、`robots.txt`、`sitemap.xml` 皆已上線；Google Search Console `<meta>` 驗證已埋入 `index.html`。
-  - 瀏覽統計：`taione.goatcounter.com`（詳見下方 `v025`，僅於正式站線上頂層頁計數，不帶私人參數）。
-- **Git 與開發規範**：
-  - 本專案本地 `git config` 已鎖定為 GitHub 隱私信箱 `peterkuo <785511+peterkuo@users.noreply.github.com>`，**勿改回個人信箱**。
-  - 架構與 iPhone/Android 避坑規則（禁用 iOS `webkitSpeechRecognition`、`dismissKeyboard()` 防穿透、`visualViewport` 偵測鍵盤、中段下滑防下拉重整等）見根目錄 `AGENTS.md`。
-  - 常用指令：執行全部測試 `node --test tests/`；重建 18 份安裝檔 `node tools/home.mjs`；從乾淨 `main` 發布與封存歷史版 `node tools/publish.mjs`。
-- **目前待辦／待實機驗證**：
-  - iPhone / iPad / Android 實機驗證：`v027` 舊快取補檔、`v026` 歷史版本選單與單檔下載、`v024` 瀏覽器自動更新 vs 主畫面手動更新切換。
-  - Google Search Console 提交 `sitemap.xml` 後持續確認 17 語系收錄狀態。
+- 原工作目錄與獨立 Git 歷史持續使用。公開 [peterkuo/big-text-board](https://github.com/peterkuo/big-text-board) 由 main 根目錄部署到 https://peterkuo.github.io/big-text-board/ 。本次開工前 GitHub 與本機 HEAD 同為 266c51f，這筆交接提交與 c619300 的 v027 發布只差文件。Pages 最近一筆部署也對應 266c51f。正式站繁中入口回應 200，首頁與修改前原始碼一致。
+- 本次核准提交並發布預覽版 v028，封存正式 v027，不再加一。實際部署結果以 GitHub Pages 最新成功部署、線上 version.js、首頁與下載檔為準。
+- 已同步共用庫 AGENTS.md、publishing.md、開工說明、範本及測試。所有新舊 App 在首次預覽前先編號，發布沿用。舊專案逐案銜接。不重新初始化或搬動專案。下次接手先看 AGENTS.md 與最新 Git 差異。
 
-## v027 快取補檔
+## 已確認設計
 
-- 舊背景程式可能已更新頁面和版號，卻未快取新增的 versions.js。啟用和開啟時檢查已保存的頁面，只補回缺少的歷史選單腳本。保留主畫面手動更新、既有版號和偏好，斷網時維持原快取。舊版清單與檔案仍按需取得。
-- 測試涵蓋舊快取換版、安裝版維持原版與斷網重開，實機待驗證。
+- 手持裝置優先、桌面可用。極簡深色自動大字，手機用原生鍵盤聽寫。依 iPhone 回饋恢復 v027 的大字提示、配色、間距、按鈕比例與右下問號。版號附在提示文字末尾，展示不佔版面。移除下拉時的提示條。量測空白文字時避開右下問號，鍵盤改變可視高度時重新排版。保留鍵盤防穿透、視窗高度偵測及中段下滑。桌面用 F2 或問號開啟常用與最近。
+- 清除後 6 秒內可復原，開始新訊息或切換隱私時取消。清空最近需確認。Esc 先關閉面板，避免輸入法組字及關閉說明時誤清。自訂句與最近沿用既有儲存鍵，常用最多 30、最近最多 20。
+- 預設本機保留草稿與最近紀錄。啟用不記錄對話後移除已存草稿，當前文字仍可展示。先前紀錄隱藏而不刪除，重開仍維持此設定。切回記錄時不回存私密草稿，清除或換句後恢復。常用句始終獨立保存。舊版或尚未重新載入的分頁不會理解新偏好。使用共用裝置時先關閉舊分頁。
+- 語言優先順序為網址、手動選擇、瀏覽器第一語言、英文。自動不沿用次選。介面與安裝名稱涵蓋 18 語系，阿拉伯文 RTL。網址切換不覆寫偏好。舊有 17 個介紹頁路徑保留，新增 bn/。搜尋標籤維持原專案設定，19 個網站地圖入口。Google 擁有權、提交與收錄未查後台。
 
-## v026 歷史版本
+## 原始碼、快取與建置
 
-- 「？」歷史版本按需顯示最近三個舊版，可展開全部，在新分頁開啟或下載固定 HTML。偏好按版本隔離，已安裝版維持原更新方式。
-- v001–v018 的部署提交早於 Git 歷史重整，已逐版比對 index.html 物件，保留原部署識別碼及目前可追溯的對照。早期語音辨識停用，維持本機文字操作，暫存的復原內容也依版本分隔。尚未使用版號時的部署不另編版號。
-- history/index.json 記錄實際推送或部署的版本、日期與來源提交。首批回補僅收錄可確認版號的版本。同版多次部署取最後一次。
-- 從乾淨 main 執行 node tools/publish.mjs，先核對上次部署。封存工具 tools/history.mjs 依原提交產生單檔，保留授權，不含使用者資料，不更新或追蹤。重大風險版填入 tools/blocked-versions.json 並移除索引及檔案。驗收新舊版開啟、離線、偏好隔離及目錄同步，實機觸控與主畫面仍待確認。
+主程式和 APP_VERSION 在 index.html。主站固定路徑 GoatCounter，不記輸入或參數，介紹頁已移除舊腳本。未向統計後台製造驗收流量。詳見 RIGHTS.md。使用原本專案的 Git 隱私設定。
 
-## v025 正式站瀏覽統計
+- 先核對 origin/main。預覽前執行 `node tools/home.mjs`、`node tools/prepare-preview.mjs`、`node --test`。第一步同步 18 份安裝檔與 tools/directory-names.json，第二步按最後推送版號準備本輪編號，呼叫 tools/offline.mjs 產生 bigTextBoard.html 和 version.js。保留產物。授權修改時先同步 index.html 內的 MIT 全文。
+- 共用庫的 catalog.local 已登記 bigTextBoard。服務未啟動時執行 `node ../webapp-kit/tools/catalog.mjs`。執行 `node ../webapp-kit/tools/catalog.mjs --refresh` 後開啟 http://127.0.0.1:4417/bigTextBoard/?lang=zh-TW 。發布前 Local 預覽 v028，正式版與公開 webApps 為 v027。這次發布流程同步兩份清單，驗收須確認兩者均列 v028。區網 HTTP 可測介面，離線快取應用 localhost 或正式 HTTPS 驗收。
+- sw.js 分 browser 與 manual 快取。一般分頁自動查版，localhost 另允許同版預覽。安裝版只透過問號手動更新，下次開啟套用。舊 worker 遺漏下載檔時僅補同版內容。Ctrl+S、⌘S 與問號讀取同一份固定 HTML，檢查版號，禁止使用即時 DOM。下載不含統計、外部依賴與使用者資料。
+- versions.js 按需取 history/index.json，預設顯示最近三版，支援展開、開啟與下載。發布前已有 v001 至 v026，本次由發布工具加入 v027，早期歷史重整對照保留在 tools/history.mjs。舊版語音辨識停用，使用獨立儲存區。新封存沿用對應提交的乾淨單檔。重大風險填入 tools/blocked-versions.json 並移除已上線檔案及索引。保留歷史版原授權。
 
-- 使用 taione 的 GoatCounter，限定正式站 /big-text-board/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tests/page-view.test.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+## 發布與剩餘事項
 
-## v024 依開啟方式更新
+獲准後才檢閱差異、選擇性暫存、檢查並提交。核對 GitHub CLI、main、origin、相鄰 webApps 乾淨且與遠端同步、共用清單服務執行中。從乾淨 main 執行 `node tools/publish.mjs`，核對上次 Pages 部署與已預覽的版號後封存、測試、推送並同步公開目錄與 Local。若已推送只需補驗收或目錄，重試同一提交。以 `git rev-parse HEAD` 和 `git ls-remote origin refs/heads/main` 比對提交，核對正式站 version.js、畫面、下載與目錄。本次發布另核對 GitHub About 的英文用途、支援平台及正式網址。
 
-- 一般分頁在開啟或重載時自動查版，主畫面與獨立安裝版保留舊有 manual 快取，只有從說明按「檢查更新並安裝」才更新。browser 快取獨立，整批取得成功才換版。離線沿用可用快取，下載的 HTML 維持原版。此規則取代下方舊版兩種方式都手動更新的紀錄。
-- 沿用首頁內的 APP_VERSION。舊版 Service Worker 尚未交接時，可能需要再開啟一次。實機待測 iPhone、iPad、Android 手機與平板，特別是主畫面與瀏覽器交替開啟。
-- 本機驗證通過 Node 測試 3 項。Edge 手機尺寸模擬以先前 Git 版建立快取，再切換新版，確認一般分頁自動升級、模擬主畫面保留原版、手動更新後兩種模式均可離線重開。
+## 驗收紀錄
 
-### 先前紀錄
-
-- 本次發布目標 v023，分支 main。已驗證 18 份安裝檔及 Edge 本機繁中預填「大字對話板」。Node 測試 2 項通過。 上線後核對公開目錄、正式快取與本機清單。
-
-## 主畫面預設名稱
-
-- 依既有介面語言選擇安裝名稱，保留繁簡中文代碼對應。 名稱沿用公開目錄，啟動位置不隨語言改變。
-- 更新 index.html 的 homeNames 或圖示後執行 node tools/home.mjs，重建 18 份安裝檔。 sw.js 快取各語系安裝檔。 統計腳本僅在連線的正式站載入，避免離線檔等候外部資源。
-- 本機共用清單已刷新。Edge 手機尺寸模擬驗證 Apple 名稱、瀏覽器解析的安裝檔、語言切換和斷網重開。另測 file:// 離線開啟。 iPhone、iPad 及 Android 的實機新增、圖示文字與啟動仍待驗證。既有圖示不保證自動改名。本次主畫面名稱更新列入 v023，沿用 https://peterkuo.github.io/big-text-board/ 的 main 根目錄部署。
-
-第 22 版依 webapp-kit 的 publishing.md 補零為 v022。這是同一版的格式修正，下一次內容更新為 v023。主分支 main，公開專案 peterkuo/big-text-board，正式站 https://peterkuo.github.io/big-text-board/ 。專案沿用單檔 HTML，操作與技術限制見 AGENTS.md。
-
-- index.html 的預設提示、各語系的輸入提示與問號視窗要用同一版號。空白提示量測時保留完整的括號與版號寬度，使用者打字時沿用原有的大字演算法。
-- sw.js 保留手動更新。v22 快取收到 v022 時，允許手動安裝一次，不回退到短版號。舊頁面用數值比較，可能顯示「已是最新版」，重開才看到補零。自行保存的單檔不會更新。
-- 測試指令為 `node --test tests/version.test.mjs`。在 Edge 模擬 17 語系、5 組手機和平板尺寸，確認括號與版號可見。以暫存伺服器模擬 v22 手動更新後斷網重開，驗證 v022 及原文字保留。iOS、Android 實機與主畫面待測。
-- 共用測試清單與 webApps 的網頁、離線快照、即時核對以三位數顯示。發布前各自檢查 Git 狀態。此專案無自動發布工具，v022 補零已完成，主畫面名稱更新遞增至 v023，另核對正式頁面與公開清單的版號。
+- Node 24 測試 12 項通過。含語言、網站地圖、安裝名稱、離線檔、私密草稿、當前與歷史版資料隔離、更新模式、失敗保留舊快取與統計範圍。另以 266c51f 原始檔在記憶體試建 v027 封存，含 MIT 與隔離鍵。
+- v028 再驗證 18 語系 × 9 組模擬可視高度共 162 組，未見提示裁切。390×844 繁中提示初始字級 99px、可視高度縮為 426px 後 63px，最下方版號避開問號。下滑沒有小字提示並可選句。此為 Edge 改變 visualViewport.height 的模擬，無法代表 Safari 原生虛擬鍵盤。
+- Windows Edge 模擬 12 組視窗與 18 語系，216 組檢查語言、安裝名稱、說明橫向溢出與提示高度。另測鍵盤、滑鼠、觸控下滑、復原與逾時、清空取消、隱私切換、最近與常用、RTL、網址優先、切回自動、調整視窗、歷史 3/26 筆及 v026 資料隔離。
+- Edge Ctrl+S、模擬 Meta+S 與問號取得相同檔案。空資料夾、乾淨環境斷網 file:// 可輸入、切孟加拉文及重載，無額外請求。另模擬分頁升到 v028、安裝版保留 v027，手動更新後保留進度，離線可下載。舊 v027 有文字時點問號會因失焦而隱藏，模擬測試以程式觸發舊版問號。候選版已修正，實際點擊通過。
+- 待驗證 iPhone、iPad Safari、Android 手機與平板 Chrome 的直橫向、瀏海與手勢區、虛擬鍵盤、聽寫、長時間握持、安裝名稱及圖示、舊快取交接和離線重開。Mac 實體鍵盤 ⌘S、母語校對、GoatCounter 後台收件和搜尋收錄仍待驗。

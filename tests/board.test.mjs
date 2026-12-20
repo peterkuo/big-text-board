@@ -1,0 +1,102 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {standalone} from '../tools/offline.mjs';
+import {fixedPage,versionOf} from '../tools/history.mjs';
+
+const read = file => readFileSync(new URL('../'+file,import.meta.url),'utf8').replaceAll('\r\n','\n');
+const html=read('index.html');
+const names=JSON.parse(read('tools/directory-names.json'));
+const languages='en zh-TW zh-CN ja ko es pt fr de it ru tr ar hi bn id vi th'.split(' ');
+const context={navigator:{languages:['nl','zh-TW'],language:'pt-BR'}};
+const dictionary=runInNewContext(html.slice(html.indexOf('const I18N ='),html.indexOf('const byId ='))+'\nI18N',context);
+
+test('language fallback honors only the first preference and explicit script',()=>{
+  assert.equal(context.automatic(),'en');
+  context.navigator.languages=[];
+  assert.equal(context.automatic(),'pt');
+  for(const [value,result] of Object.entries({'zh-Hant-CN':'zh-TW','zh-Hans-HK':'zh-CN','zh-SG':'zh-CN','bn_BD':'bn','zh-MO':'zh-TW','pt-BR':'pt'}))
+    assert.equal(context.normalizeLocale(value),result);
+  assert.equal(context.normalizeLocale('constructor'),null);
+});
+
+test('all 18 languages have help, phrases, a localized manifest and a landing page',()=>{
+  assert.deepEqual(Object.keys(names),languages);
+  assert.equal(Object.keys(dictionary).length,18);
+  const map=read('sitemap.xml');
+  assert.equal((map.match(/<loc>/g)||[]).length,19);
+  assert.equal((map.match(/<xhtml:link/g)||[]).length,19*19);
+  for(const lang of languages) {
+    const words=dictionary[lang];
+    for (const key of Object.keys(dictionary.en)) assert.ok(words[key],lang+' '+key);
+    assert.ok(words.defaultCommon.length>=5);
+    assert.ok(words.author.includes('TaiOne'));
+    const manifest=JSON.parse(read(lang==='en'?'manifest.json':'manifest-'+lang+'.webmanifest'));
+    assert.equal(manifest.name,names[lang]);
+    assert.equal(manifest.short_name,names[lang]);
+    assert.equal(manifest.lang,lang);
+    assert.equal(manifest.dir,lang==='ar'?'rtl':'ltr');
+    const dir=lang.toLowerCase();
+    const page=read(dir+'/index.html');
+    assert.ok(page.includes('../?lang='+lang+'"'));
+    assert.ok(map.includes('<loc>https://peterkuo.github.io/big-text-board/'+dir+'/</loc>'));
+    assert.equal((page.match(/rel="alternate"/g)||[]).length,19,lang);
+    assert.doesNotMatch(page,/goatcounter|gc\.zgo\.at/i);
+    assert.ok(page.includes(words.guide));
+  }
+});
+
+test('the saved copy is a clean fixed build with the same release, no tracker and no external resources',()=>{
+  const file=read('bigTextBoard.html');
+  assert.equal(file,standalone(html,read('LICENSE')));
+  assert.equal(versionOf(file),versionOf(html));
+  assert.match(file,/default-src 'none'/);
+  assert.match(file,/Copyright \(c\) 2026 TaiOne/);
+  assert.doesNotMatch(file,/<script[^>]*src=|<link |<img |https?:|goatcounter|navigator\.serviceWorker|versions\.js|fetch\(/i);
+  for(const [,body] of file.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(body);
+  assert.ok(read('sw.js').includes("'./bigTextBoard.html'"));
+  for(const size of [180,192,512]) {
+    const png=readFileSync(new URL('../icons/board-'+size+'.png',import.meta.url));
+    assert.equal(png.readUInt32BE(16),size);
+    assert.equal(png.readUInt32BE(20),size);
+  }
+});
+
+test('next archive uses the current clean copy and isolates data, privacy and language',()=>{
+  const archive=fixedPage(read,read('LICENSE'));
+  const prefix='archive:bigTextBoard:'+versionOf(html)+':';
+  assert.ok(archive.includes('event.key === \''+prefix+'\' + STORAGE_KEYS.private'));
+  for (const [,key] of archive.matchAll(/localStorage\.\w+\(([^)]*)\)/g)) assert.ok(key.startsWith("'"+prefix+"' + "));
+  assert.equal(archive.match(/<pre id="license">/g).length,1);
+  assert.match(archive,/ctrlKey===e.metaKey/);
+  for(const [,body] of archive.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(body);
+});
+
+test('private messages stay out of drafts and recent history even after opting back in',()=>{
+  const saved=new Map();
+  const box={board:{value:''},recentList:[], privateMode:false, privateDraft:false,
+    STORAGE_KEYS:{text:'draft',recent:'recent',private:'private'},
+    stored:k=>saved.get(k), remember:(k,v)=>v===null?saved.delete(k):saved.set(k,v),
+    saveList:(k,v)=>saved.set(k,v), loadList:k=>saved.get(k)||[],
+    window:{addEventListener(){}},byId:()=>({}),forgetUndo(){},sheet:{classList:{contains:()=>false}}};
+  runInNewContext(html.slice(html.indexOf('function saveDraft()'),html.indexOf('function toggleCommonPhrase(')),box);
+  box.board.value='public';
+  box.saveDraft();
+  box.pushRecent('earlier');
+  box.setPrivacy(true);
+  assert.equal(saved.has('draft'),false);
+  box.board.value='private';
+  box.saveDraft();
+  box.pushRecent(box.board.value);
+  box.setPrivacy(false);
+  box.saveDraft();
+  box.pushRecent(box.board.value);
+  assert.equal(saved.has('draft'),false);
+  assert.deepEqual([...saved.get('recent')],['earlier']);
+  box.board.value='';
+  box.saveDraft();
+  box.board.value='new';
+  box.saveDraft();
+  assert.equal(saved.get('draft'),'new');
+});

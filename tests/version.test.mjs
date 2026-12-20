@@ -5,10 +5,13 @@ import {runInNewContext} from 'node:vm';
 
 const read = name => readFileSync(new URL('../'+name, import.meta.url),'utf8');
 
-test('the placeholder and Help share a padded integer release',()=>{
+test('the initial prompt and Help share a padded integer release',()=>{
   const html=read('index.html');
   const [,version]=html.match(/const APP_VERSION = '(v(?:\d{3}|[1-9]\d{3,}))';/);
-  assert.ok(html.includes('('+version+')"'));
+  assert.ok(html.includes("board.placeholder = (isTouch ? t.placeholderTouch : t.placeholderDesktop) + ' (' + APP_VERSION + ')';"));
+  assert.doesNotMatch(html, /id="release"|pullHint|pull-hint/);
+  assert.match(html,/點這裡輸入，或往下滑看常用句…/);
+  assert.equal(read('version.js').trim(), "const RELEASE = '"+version+"';");
   assert.ok(html.includes("el('appVersion').textContent = APP_VERSION"));
   for(const [,source] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(source);
 });
