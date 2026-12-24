@@ -444,8 +444,9 @@
     #appGuide::backdrop { background:#000a }
     #appGuide header, .setting { display:flex; gap:12px; align-items:center; border-bottom:1px solid #ffffff1a }
     #appGuide header { position:sticky; top:0; padding:10px 0; background:#202022; z-index:1 }
-    #guideTitle { font-size:1.17rem; margin:0 }
-    #appVersion { font-size:.85rem; color:#bfbfc6 }
+    #guideTitle { font-size:1.17rem; margin:0; flex:0 1 auto; min-width:0 }
+    .release { font-size:.85rem; color:#bfbfc6; white-space:nowrap; flex-shrink:0 }
+    .byline { color:#9c9ca6 }
     #closeGuide { margin-inline-start:auto; height:44px; font-size:26px; flex:none; color:inherit }
     .setting { justify-content:space-between; padding:8px 0; min-height:54px; cursor:pointer }
     #privacy { width:21px; height:21px; flex:none; margin-inline:10px; accent-color:#d8e4ef }
@@ -461,6 +462,8 @@
     #appGuide :is(p,footer,#updateStatus,small) { color:#c0c0c7; font-size:.91rem; line-height:1.6 }
     #updateStatus, #appGuide footer { margin-top:12px }
     #appGuide pre { white-space:pre-wrap; font:13px/1.5 monospace; direction:ltr }
+    #moreApps { display:inline-flex; align-items:center; min-height:44px; padding:8px 0; color:#d6d6dc; font-size:.94rem; text-decoration:underline; text-underline-offset:3px }
+    #moreApps:hover { color:#fff }
     @media (max-height:480px) {
       .sheet { max-height:var(--visible,100dvh); overflow:auto }
       .phrase-list { flex-shrink:0 }
@@ -506,7 +509,7 @@
 
   <dialog id="appGuide" aria-labelledby="guideTitle">
     <header>
-      <h1 id="guideTitle"></h1><bdi id="appVersion" dir="ltr"></bdi>
+      <h1 id="guideTitle"></h1><bdi class="release" dir="ltr"><span id="appVersion"></span> <span class="byline">by TaiOne</span></bdi>
       <button type="button" id="closeGuide" aria-label="Close">×</button>
     </header>
     <label class="setting"><span id="languageLabel"></span><select id="langSelect"></select></label>
@@ -538,14 +541,14 @@ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.</pre></details></footer>
+SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" aria-label="More apps by TaiOne (opens in a new tab)">More apps by TaiOne ↗</a></footer>
   </dialog>
 
   <!-- 隱藏量測器 -->
   <div id="measurer" aria-hidden="true"></div>
 
   <script>
-    const APP_VERSION = 'v029';
+    const APP_VERSION = 'v030';
     (() => {
       const STORAGE_KEYS = {
         text: 'bigTextBoard.currentText',
@@ -569,6 +572,8 @@ SOFTWARE.</pre></details></footer>
           download: "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
           downloadError: "অনলাইনে আবার চেষ্টা করুন।",
           author: "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+          moreApps: "TaiOne-এর আরও অ্যাপ দেখুন ↗",
+          moreAppsLabel: "TaiOne-এর আরও অ্যাপ দেখুন (নতুন ট্যাবে খুলবে)",
           lang: 'bn', title: 'বড় লেখা',
           placeholderDesktop: 'লিখতে শুরু করুন…',
           placeholderTouch: 'লিখতে ট্যাপ করুন বা বাক্য দেখতে নিচে সোয়াইপ করুন…',
@@ -593,6 +598,8 @@ SOFTWARE.</pre></details></footer>
           download: "下載離線版 HTML",
           downloadError: "請確認網路連線後再試。",
           author: "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+          moreApps: "查看 TaiOne 的其他應用程式 ↗",
+          moreAppsLabel: "查看 TaiOne 的其他應用程式（另開新分頁）",
           lang: 'zh-Hant-TW',
           title: '大字對話板',
           placeholderDesktop: `直接開始打字…`,
@@ -633,6 +640,8 @@ SOFTWARE.</pre></details></footer>
           download: "下载离线版 HTML",
           downloadError: "请联网后重试。",
           author: "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+          moreApps: "查看 TaiOne 的其他应用 ↗",
+          moreAppsLabel: "查看 TaiOne 的其他应用（在新标签页中打开）",
           lang: 'zh-Hans-CN',
           title: '大字对话板',
           placeholderDesktop: `直接开始打字…`,
@@ -673,6 +682,8 @@ SOFTWARE.</pre></details></footer>
           download: "Download offline HTML",
           downloadError: "Try again when online.",
           author: "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+          moreApps: "More apps by TaiOne ↗",
+          moreAppsLabel: "More apps by TaiOne (opens in a new tab)",
           lang: 'en',
           title: 'Big Text Board',
           placeholderDesktop: `Start typing…`,
@@ -713,6 +724,8 @@ SOFTWARE.</pre></details></footer>
           download: "オフライン版 HTML を保存",
           downloadError: "接続を確認して再試行してください。",
           author: "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+          moreApps: "TaiOne のほかのアプリを見る ↗",
+          moreAppsLabel: "TaiOne のほかのアプリを見る（新しいタブで開きます）",
           lang: 'ja',
           title: '大字ボード',
           placeholderDesktop: `そのまま入力…`,
@@ -753,6 +766,8 @@ SOFTWARE.</pre></details></footer>
           download: "오프라인 HTML 다운로드",
           downloadError: "연결을 확인하고 다시 시도하세요.",
           author: "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+          moreApps: "TaiOne의 다른 앱 보기 ↗",
+          moreAppsLabel: "TaiOne의 다른 앱 보기(새 탭에서 열림)",
           lang: 'ko',
           title: '큰 글씨 대화판',
           placeholderDesktop: `바로 입력하세요…`,
@@ -793,6 +808,8 @@ SOFTWARE.</pre></details></footer>
           download: "Descargar HTML sin conexión",
           downloadError: "Vuelve a intentarlo con conexión.",
           author: "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+          moreApps: "Más aplicaciones de TaiOne ↗",
+          moreAppsLabel: "Más aplicaciones de TaiOne (se abre en una nueva pestaña)",
           lang: 'es',
           title: 'Pizarra de Texto Grande',
           placeholderDesktop: `Empieza a escribir…`,
@@ -833,6 +850,8 @@ SOFTWARE.</pre></details></footer>
           download: "Baixar HTML para uso offline",
           downloadError: "Tente novamente com conexão.",
           author: "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+          moreApps: "Mais apps de TaiOne ↗",
+          moreAppsLabel: "Mais apps de TaiOne (abre em uma nova aba)",
           lang: 'pt',
           title: 'Quadro de Texto Grande',
           placeholderDesktop: `Comece a digitar…`,
@@ -873,6 +892,8 @@ SOFTWARE.</pre></details></footer>
           download: "Unduh HTML untuk penggunaan offline",
           downloadError: "Coba lagi saat online.",
           author: "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+          moreApps: "Aplikasi lain oleh TaiOne ↗",
+          moreAppsLabel: "Aplikasi lain oleh TaiOne (dibuka di tab baru)",
           lang: 'id',
           title: 'Papan Teks Besar',
           placeholderDesktop: `Mulai mengetik…`,
@@ -913,6 +934,8 @@ SOFTWARE.</pre></details></footer>
           download: "Tải tệp HTML dùng ngoại tuyến",
           downloadError: "Hãy thử lại khi có mạng.",
           author: "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+          moreApps: "Xem thêm ứng dụng của TaiOne ↗",
+          moreAppsLabel: "Xem thêm ứng dụng của TaiOne (mở trong thẻ mới)",
           lang: 'vi',
           title: 'Bảng Chữ Lớn',
           placeholderDesktop: `Bắt đầu nhập…`,
@@ -953,6 +976,8 @@ SOFTWARE.</pre></details></footer>
           download: "HTML für die Offline-Nutzung laden",
           downloadError: "Online erneut versuchen.",
           author: "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+          moreApps: "Weitere Apps von TaiOne ↗",
+          moreAppsLabel: "Weitere Apps von TaiOne (öffnet in einem neuen Tab)",
           lang: 'de',
           title: 'Großschrift-Tafel',
           placeholderDesktop: `Einfach lostippen…`,
@@ -993,6 +1018,8 @@ SOFTWARE.</pre></details></footer>
           download: "Télécharger le fichier HTML hors ligne",
           downloadError: "Réessayez en ligne.",
           author: "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+          moreApps: "Autres applications de TaiOne ↗",
+          moreAppsLabel: "Autres applications de TaiOne (s’ouvre dans un nouvel onglet)",
           lang: 'fr',
           title: 'Tableau Grand Texte',
           placeholderDesktop: `Commencez à écrire…`,
@@ -1033,6 +1060,8 @@ SOFTWARE.</pre></details></footer>
           download: "Scarica HTML per l’uso offline",
           downloadError: "Riprova quando sei online.",
           author: "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+          moreApps: "Altre app di TaiOne ↗",
+          moreAppsLabel: "Altre app di TaiOne (si apre in una nuova scheda)",
           lang: 'it',
           title: 'Lavagna Testo Grande',
           placeholderDesktop: `Inizia a scrivere…`,
@@ -1073,6 +1102,8 @@ SOFTWARE.</pre></details></footer>
           download: "Çevrimdışı HTML dosyasını indir",
           downloadError: "Çevrimiçiyken tekrar deneyin.",
           author: "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+          moreApps: "TaiOne’ın diğer uygulamaları ↗",
+          moreAppsLabel: "TaiOne’ın diğer uygulamaları (yeni sekmede açılır)",
           lang: 'tr',
           title: 'Büyük Yazı Panosu',
           placeholderDesktop: `Yazmaya başlayın…`,
@@ -1113,6 +1144,8 @@ SOFTWARE.</pre></details></footer>
           download: "Скачать HTML для работы офлайн",
           downloadError: "Повторите попытку при подключении к сети.",
           author: "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+          moreApps: "Другие приложения TaiOne ↗",
+          moreAppsLabel: "Другие приложения TaiOne (откроется в новой вкладке)",
           lang: 'ru',
           title: 'Доска Крупного Текста',
           placeholderDesktop: `Начните печатать…`,
@@ -1153,6 +1186,8 @@ SOFTWARE.</pre></details></footer>
           download: "تنزيل ملف HTML للعمل دون اتصال",
           downloadError: "أعد المحاولة عند الاتصال.",
           author: "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+          moreApps: "تطبيقات TaiOne الأخرى ↗",
+          moreAppsLabel: "تطبيقات TaiOne الأخرى (يفتح في علامة تبويب جديدة)",
           lang: 'ar',
           dir: 'rtl',
           title: 'لوحة النص الكبير',
@@ -1194,6 +1229,8 @@ SOFTWARE.</pre></details></footer>
           download: "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
           downloadError: "ऑनलाइन होने पर फिर कोशिश करें।",
           author: "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+          moreApps: "TaiOne के अन्य ऐप देखें ↗",
+          moreAppsLabel: "TaiOne के अन्य ऐप देखें (नए टैब में खुलेगा)",
           lang: 'hi',
           title: 'बड़ा टेक्स्ट बोर्ड',
           placeholderDesktop: `लिखना शुरू करें…`,
@@ -1234,6 +1271,8 @@ SOFTWARE.</pre></details></footer>
           download: "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
           downloadError: "ลองอีกครั้งเมื่อออนไลน์",
           author: "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+          moreApps: "ดูแอปอื่น ๆ ของ TaiOne ↗",
+          moreAppsLabel: "ดูแอปอื่น ๆ ของ TaiOne (เปิดในแท็บใหม่)",
           lang: 'th',
           title: 'กระดานอักษรใหญ่',
           placeholderDesktop: `เริ่มพิมพ์ได้เลย…`,
@@ -1981,8 +2020,9 @@ SOFTWARE.</pre></details></footer>
           btnClearRecent:t.clearRecent, btnCloseSheet:t.close, btnAddCommon:t.add, phrases:isTouch ? phrases : phrases+' · F2',
           languageLabel:t.language, privacyLabel:t.privateLabel, privacyInfo:t.privacyInfo,
           instructions:t.guide, apple:'iPhone / iPad · '+t.installApple, android:'Android · '+t.installAndroid,
-          author:t.author, download:t.download+' · Ctrl+S / ⌘S'
+          author:t.author, download:t.download+' · Ctrl+S / ⌘S', moreApps:t.moreApps
         })) if (byId(id)) byId(id).textContent = label;
+        if (byId('moreApps')) byId('moreApps').setAttribute('aria-label', t.moreAppsLabel);
         syncToolbar();
         fitText();
       }

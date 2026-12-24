@@ -1,5 +1,27 @@
 # 大字對話板交接
 
+## v030 階段收尾與發布（2026-12-25）
+
+- **目前進度**：已完成 `v030` R042 修補、離線與測試白名單、專案知識庫建檔、自動化驗收，並已向共通規範登記提案 **R076**（事件 `#2748`：R042 全螢幕無頂列專案例外 App 之 `by TaiOne` 署名位置）。本版依使用者授權提交並發布至 GitHub Pages 及同步兩份清單。
+- **已修補項目**：
+  - 補齊 **R042**：於「？」標題列版號後同一行顯示不可點擊、可選取之 `v030 by TaiOne`（`#appVersion` 維持純版號 `v030`，署名略淡 `#9c9ca6` 保持對比）；於「？」頁尾最後新增 18 語系原生連結 `#moreApps` 指向 `https://peterkuo.github.io/webApps/`（`target="_blank" rel="noopener noreferrer"`，含「另開新分頁」`aria-label`，觸控高度 ≥ 44px）。
+  - 依 R042 與 R045 提案方向更新 `tools/offline.mjs` 與 `tests/board.test.mjs`，僅精準白名單單一 `id="moreApps"` 公開清單連結，其餘 `https?:` 與外部依賴仍嚴格阻擋。
+  - 執行 `node tools/prepare-preview.mjs` 編為 `v030` 並同步重建 `bigTextBoard.html` 與 `version.js`。
+  - 建立 `docs/KNOWLEDGE.md` 專案知識庫（整理既有憲法原則、關鍵決策、踩坑解法與待確認項目）。
+- **怎麼測試**：
+  - 單元測試：`node --test`（**13/13 通過**）。
+  - 靜態與無頭瀏覽器（Edge CDP）：桌面 `1280x800` 與手機 `390x844` 均 0 `console.error`、0 `pageerror`、0 失敗請求、水平溢位 0、`?` 與清除鍵可見；驗證輸入、R042、常用句新增與選取、清除與 6 秒復原、私密模式防漏、`F2`/`Escape`、清空私密草稿後重整 `localStorage` 還原；18 語系手機寬度「？」視窗 0 溢位且 `v030 by TaiOne` 單行、`moreApps` 高度 ≥ 44px；`file://` 離線單檔與歷史清單（最近 3 筆、`active: v030`）正常。
+  - 本機預覽：`node ../webapp-kit/tools/catalog.mjs --refresh` 後開啟 `http://127.0.0.1:4417/bigTextBoard/?lang=zh-TW`。
+- **已知限制與待實機項目**：
+  - iPhone/iPad Safari 與 Android 手機/平板 Chrome 的直橫向、安全區、原生虛擬鍵盤收合（含編輯中清除／復原防穿透）、聽寫、主畫面安裝名稱與離線快取更新、Mac 實體鍵盤 `⌘S`、母語校對、GoatCounter 後台收件與搜尋收錄仍待實機／後台確認。
+- **下一步（待下次討論確認）**：
+  1. **R053 分享按鈕配置**：建議歸類為「純個人即時工具」，置於「？」說明頁頂端顯眼處（不加主畫面按鈕），僅分享乾淨正式網址，絕不帶入目前輸入內容。
+  2. **R037 清單入口 `from=webApps`**：目前 `sw.js` 僅辨認並清除 `__launch=browser`，尚未接入 `from=webApps`。
+  3. **R076 / R042 空白大字提示版號專案例外複核**與 **R045 提案定案後對齊**。
+  4. **R034 說明文字分段與重點粗體**：目前 `#instructions` 為單段 `t.guide`，若改分段加粗須同步更新 18 份語系介紹頁。
+  5. **工具列 `.btn` 觸控高度**：目前為 `36px`，是否調高至 `44px` 涉及極簡比例取捨。
+- **規範人工比對說明**：無 `.webapp-kit` 基準（舊專案），已人工比對 `webapp-kit` 共用 `AGENTS.md`、`design.md`、`languages.md`、`legal.md`、`publishing.md` 與 `dispatch`/`audit` 狀態。
+
 ## v029 更新說明（R030）
 
 - 「？」把更新與下載說明各自放在對應操作旁。另存目前版本不會更新主畫面版。區網 HTTP 無 Service Worker 時不顯示手動更新指示。保留既有更新機制，依本輪授權提交及發布，手機實測待確認。

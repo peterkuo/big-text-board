@@ -53,7 +53,11 @@ test('the saved copy is a clean fixed build with the same release, no tracker an
   assert.equal(versionOf(file),versionOf(html));
   assert.match(file,/default-src 'none'/);
   assert.match(file,/Copyright \(c\) 2026 TaiOne/);
-  assert.doesNotMatch(file,/<script[^>]*src=|<link |<img |https?:|goatcounter|navigator\.serviceWorker|versions\.js|fetch\(/i);
+  assert.equal((file.match(/id="moreApps"/g)||[]).length,1);
+  assert.match(file,/<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" aria-label="[^"]*">/);
+  assert.match(file,/<span class="byline">by TaiOne<\/span>/);
+  const withoutMoreApps=file.replace(/<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" aria-label="[^"]*">/,'');
+  assert.doesNotMatch(withoutMoreApps,/<script[^>]*src=|<link |<img |https?:|goatcounter|navigator\.serviceWorker|versions\.js|fetch\(/i);
   for(const [,body] of file.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(body);
   assert.ok(read('sw.js').includes("'./bigTextBoard.html'"));
   for(const size of [180,192,512]) {
