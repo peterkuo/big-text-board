@@ -1,5 +1,19 @@
 # 大字對話板交接
 
+## v031 實作、發布與收尾（2026-12-25）
+
+- **目前進度**：已完成 `v031` 實作、自動化驗證、本機提交與發布至 GitHub Pages。
+- **本版變更（v031）**：
+  - **R053 分享按鈕**：歸類「純個人即時工具」，於「？」說明視窗頂端（標題列下方第一個操作）新增 18 語系分享鈕 `#shareApp`（高度 44px），優先呼叫原生 `navigator.share`，失敗時依序退回剪貼簿複製與可選取網址提示；**只分享乾淨正式網址 `https://peterkuo.github.io/big-text-board/`，絕不帶入目前輸入內容或網址參數**。
+  - **R037 清單入口 `from=webApps`**：`sw.js` 與 `index.html` 辨認 `?from=webApps` 改走 `browser` 快取、設定 `window.__fromWebApps = true`、移除 URL 中的 `from=webApps` 與 `__launch`（保留 `?lang=`），絕不觸碰個別主畫面安裝版快取；`tests/update-modes.test.mjs` 新增對應回歸測試。
+  - **R034 說明分段與重點粗體**：`#instructions` 改為 4 段主題段落搭配 `<strong>` 標示關鍵動作（以 DOM API 安全渲染，18 語系全覆蓋），保留既有 `guide` 欄位與 18 份 SEO 介紹頁相容性。
+  - **離線與版號**：`tools/offline.mjs` 與 `tests/board.test.mjs` 精準白名單單一 `SHARE_URL` 與 `#moreApps`；經 `node tools/prepare-preview.mjs` 編為 `v031` 並重建 `bigTextBoard.html` 與 `version.js`。
+  - **工具列 `.btn` 高度**：維持 `36px`，保留最大垂直大字空間。
+- **已驗證（v031）**：
+  - `node --test`：**13/13 通過**（含 R037 `from=webApps` 測試與 R053/R042 離線白名單測試）。
+  - 無頭 Chrome CDP：桌面 `1280x800` 與手機 `390x844` 均 0 `console.error`、0 `pageerror`、0 失敗請求、水平溢位 0；驗證 `?from=webApps&lang=zh-TW` 清除 `from` 並保留 `lang`、R053 分享只帶乾淨網址不洩露板面文字、18 語系手機寬度「？」4 段粗體說明 0 溢位、`localStorage` 重整還原、`file://` 離線單檔皆通過。
+- **下一步**：實機驗證 iPhone/iPad Safari 與 Android Chrome（含 R053 原生分享、R037 清單入口更新、R034 閱讀排版）；若終端直連 `github.io` 逾時，連線恢復後於 `webapp-kit` 補跑 `node tools/publish-app.mjs big-text-board --sync`。
+
 ## v030 階段收尾與發布（2026-12-25）
 
 - **目前進度**：已完成 `v030` R042 修補、離線與測試白名單、專案知識庫建檔、自動化驗收，並已向共通規範登記提案 **R076**（事件 `#2748`：R042 全螢幕無頂列專案例外 App 之 `by TaiOne` 署名位置）。本版依使用者授權提交並發布至 GitHub Pages 及同步兩份清單。

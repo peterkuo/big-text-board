@@ -10,11 +10,10 @@ export function standalone(source, license) {
     .replace(/^[ \t]*<(?:link\b[^>]*|meta [^>]*(?:google-site-verification|property="og:)[^>]*)>\n/gm,'')
     .replace('<head>', '<head>\n  <meta name="robots" content="noindex">\n  <meta http-equiv="Content-Security-Policy" content="'+policy+'">')
     .replace(/^[ \t]+$/gm,'').replace(/\n{3,}/g,'\n\n');
-  const withoutMoreApps = html.replace(
-    /<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" aria-label="[^"]*">/,
-    ''
-  );
-  if (!html.includes(license.trim()) || /goatcounter|navigator\.serviceWorker|<script[^>]+src=|<link\b|fetch\(|<!-- site:|https?:\/\//i.test(withoutMoreApps))
+  const withoutAllowedUrls = html
+    .replace(/<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" aria-label="[^"]*">/, '')
+    .replace("const SHARE_URL = 'https://peterkuo.github.io/big-text-board/';", '');
+  if (!html.includes(license.trim()) || /goatcounter|navigator\.serviceWorker|<script[^>]+src=|<link\b|fetch\(|<!-- site:|https?:\/\//i.test(withoutAllowedUrls))
     throw Error('Review offline dependencies or license');
   return html;
 }

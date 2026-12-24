@@ -476,13 +476,19 @@
     #closeGuide { margin-inline-start:auto; height:44px; font-size:26px; flex:none; color:inherit }
     .setting { justify-content:space-between; padding:8px 0; min-height:54px; cursor:pointer }
     #privacy { width:21px; height:21px; flex:none; margin-inline:10px; accent-color:#d8e4ef }
-    #appGuide :is(select,#phrases,#download,#update) {
+    #appGuide :is(select,#shareApp,#phrases,#download,#update) {
       padding:10px 12px; min-height:44px; background:#343438; border:0; border-radius:12px;
       color:inherit; font:inherit; cursor:pointer; max-width:100%
     }
     #appGuide #langSelect { min-width:0; max-width:60% }
-    #appGuide :is(#download,#phrases,#update:not([hidden])) { display:block; width:100%; text-align:center; text-decoration:none; margin-top:12px }
-    #appGuide :is(#download,#phrases,#update):hover { background:#424249 }
+    #appGuide :is(#shareApp,#download,#phrases,#update:not([hidden])) { display:block; width:100%; text-align:center; text-decoration:none; margin-top:12px }
+    #appGuide :is(#shareApp,#download,#phrases,#update):hover { background:#424249 }
+    #shareStatus { margin-top:6px; font-size:.88rem; color:#c0c0c7 }
+    #shareStatus:empty { display:none }
+    .guide-steps { margin:12px 0 16px }
+    .guide-steps p { margin:0 0 8px }
+    .guide-steps p:last-child { margin-bottom:0 }
+    .guide-steps strong { color:#f2f2f5; font-weight:650 }
     #appGuide summary { padding:11px 0; cursor:pointer; font-weight:550 }
     #appGuide p { margin:10px 0 16px }
     #appGuide :is(p,footer,#updateStatus,small) { color:#c0c0c7; font-size:.91rem; line-height:1.6 }
@@ -540,11 +546,13 @@
       <h1 id="guideTitle"></h1><bdi class="release" dir="ltr"><span id="appVersion"></span> <span class="byline">by TaiOne</span></bdi>
       <button type="button" id="closeGuide" aria-label="Close">×</button>
     </header>
+    <button type="button" id="shareApp">Share</button>
+    <div id="shareStatus" role="status"></div>
     <label class="setting"><span id="languageLabel"></span><select id="langSelect"></select></label>
     <label class="setting"><span id="privacyLabel"></span><input type="checkbox" id="privacy"></label>
     <p id="privacyInfo"></p>
     <button type="button" id="phrases" aria-keyshortcuts="F2"></button>
-    <p id="instructions"></p>
+    <div id="instructions" class="guide-steps"></div>
     <!-- site:install -->
     <details><summary>iPhone · iPad · Android</summary>
       <p id="apple"></p><p id="android"></p>
@@ -585,7 +593,7 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
   <div id="measurer" aria-hidden="true"></div>
 
   <script>
-    const APP_VERSION = 'v030';
+    const APP_VERSION = 'v031';
     (() => {
       const STORAGE_KEYS = {
         text: 'bigTextBoard.currentText',
@@ -612,6 +620,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
           moreApps: "TaiOne-এর আরও অ্যাপ দেখুন ↗",
           moreAppsLabel: "TaiOne-এর আরও অ্যাপ দেখুন (নতুন ট্যাবে খুলবে)",
+          share: "এই অ্যাপটি শেয়ার করুন",
+          shareCopied: "লিঙ্ক কপি হয়েছে।",
+          shareFallback: "লিঙ্ক কপি করুন:",
+          guideSteps: ["**লিখতে** স্ক্রিনে ট্যাপ করুন বা কিবোর্ডের **মাইক্রোফোন** দিয়ে বলে লিখুন।","কিবোর্ড লুকিয়ে বড় করে দেখাতে **শেষ** চাপুন।","প্রিয় ও সাম্প্রতিক বাক্যের জন্য মাঝখান থেকে **নিচে সোয়াইপ** করুন (বা **F2** চাপুন)।","**মুছুন** চাপার পর **৬ সেকেন্ডের** মধ্যে **ফিরিয়ে আনুন** দিয়ে আগের লেখা ফেরত আনতে পারেন।"],
           lang: 'bn', title: 'বড় লেখা',
           placeholderDesktop: 'লিখতে শুরু করুন…',
           placeholderTouch: 'লিখতে ট্যাপ করুন বা বাক্য দেখতে নিচে সোয়াইপ করুন…',
@@ -638,6 +650,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
           moreApps: "查看 TaiOne 的其他應用程式 ↗",
           moreAppsLabel: "查看 TaiOne 的其他應用程式（另開新分頁）",
+          share: "分享這個工具",
+          shareCopied: "已複製連結。",
+          shareFallback: "請複製連結：",
+          guideSteps: ["點畫面直接**打字**，或用鍵盤**麥克風**語音聽寫。","按 **「完成」** 收起鍵盤，以最大字體展示內容。","從畫面中間**往下滑**（或按 **F2**）開啟常用句與最近紀錄。","按 **「清除」** 後 **6 秒內** 可按 **「復原」** 找回剛才的句子。"],
           lang: 'zh-Hant-TW',
           title: '大字對話板',
           placeholderDesktop: `直接開始打字…`,
@@ -680,6 +696,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
           moreApps: "查看 TaiOne 的其他应用 ↗",
           moreAppsLabel: "查看 TaiOne 的其他应用（在新标签页中打开）",
+          share: "分享这个工具",
+          shareCopied: "已复制链接。",
+          shareFallback: "请复制链接：",
+          guideSteps: ["点按屏幕直接**打字**，或用键盘**麦克风**语音听写。","点 **“完成”** 收起键盘，以最大字体全屏展示。","从屏幕中间**向下滑动**（或按 **F2**）打开常用句与最近记录。","点 **“清除”** 后 **6 秒内** 可点 **“撤销”** 恢复刚才的内容。"],
           lang: 'zh-Hans-CN',
           title: '大字对话板',
           placeholderDesktop: `直接开始打字…`,
@@ -722,6 +742,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
           moreApps: "More apps by TaiOne ↗",
           moreAppsLabel: "More apps by TaiOne (opens in a new tab)",
+          share: "Share this app",
+          shareCopied: "Link copied.",
+          shareFallback: "Copy link:",
+          guideSteps: ["Tap the screen to **type** or use your keyboard **microphone** for dictation.","Tap **Done** to hide the keyboard and show your message full screen.","**Swipe down** from the middle (or press **F2**) for Frequent and Recent phrases.","After tapping **Clear**, tap **Undo** within **6 seconds** to restore."],
           lang: 'en',
           title: 'Big Text Board',
           placeholderDesktop: `Start typing…`,
@@ -764,6 +788,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
           moreApps: "TaiOne のほかのアプリを見る ↗",
           moreAppsLabel: "TaiOne のほかのアプリを見る（新しいタブで開きます）",
+          share: "このアプリを共有",
+          shareCopied: "リンクをコピーしました。",
+          shareFallback: "リンクをコピー：",
+          guideSteps: ["画面をタップして**入力**するか、キーボードの**マイク**で音声入力します。","**「完了」** を押すとキーボードを閉じ、最大サイズで表示します。","画面中央から**下にスワイプ**（または **F2**）で定型文と履歴を開きます。","**「クリア」** の後 **6 秒以内** なら **「元に戻す」** で復元できます。"],
           lang: 'ja',
           title: '大字ボード',
           placeholderDesktop: `そのまま入力…`,
@@ -806,6 +834,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
           moreApps: "TaiOne의 다른 앱 보기 ↗",
           moreAppsLabel: "TaiOne의 다른 앱 보기(새 탭에서 열림)",
+          share: "이 앱 공유",
+          shareCopied: "링크를 복사했습니다.",
+          shareFallback: "링크 복사:",
+          guideSteps: ["화면을 탭해 **입력**하거나 키보드 **마이크**로 받아쓰기하세요.","**완료**를 누르면 키보드를 닫고 화면 가득 크게 보여 줍니다.","화면 가운데서 **아래로 스와이프**(또는 **F2**)해 자주 쓰는 말과 최근 기록을 엽니다.","**지우기** 후 **6초 이내**에 **실행 취소**를 누르면 되돌릴 수 있습니다."],
           lang: 'ko',
           title: '큰 글씨 대화판',
           placeholderDesktop: `바로 입력하세요…`,
@@ -848,6 +880,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
           moreApps: "Más aplicaciones de TaiOne ↗",
           moreAppsLabel: "Más aplicaciones de TaiOne (se abre en una nueva pestaña)",
+          share: "Compartir esta app",
+          shareCopied: "Enlace copiado.",
+          shareFallback: "Copiar enlace:",
+          guideSteps: ["Toca la pantalla para **escribir** o usa el **micrófono** del teclado para dictar.","Pulsa **Listo** para ocultar el teclado y mostrar el texto en grande.","**Desliza hacia abajo** desde el centro (o pulsa **F2**) para ver frases frecuentes y recientes.","Tras pulsar **Borrar**, pulsa **Deshacer** en **6 segundos** para recuperar el texto."],
           lang: 'es',
           title: 'Pizarra de Texto Grande',
           placeholderDesktop: `Empieza a escribir…`,
@@ -890,6 +926,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
           moreApps: "Mais apps de TaiOne ↗",
           moreAppsLabel: "Mais apps de TaiOne (abre em uma nova aba)",
+          share: "Compartilhar este app",
+          shareCopied: "Link copiado.",
+          shareFallback: "Copiar link:",
+          guideSteps: ["Toque na tela para **digitar** ou use o **microfone** do teclado para ditar.","Toque em **Concluir** para recolher o teclado e exibir o texto ampliado.","**Deslize para baixo** a partir do centro (ou pressione **F2**) para abrir frases frequentes e recentes.","Depois de tocar em **Limpar**, toque em **Desfazer** em **6 segundos** para restaurar."],
           lang: 'pt',
           title: 'Quadro de Texto Grande',
           placeholderDesktop: `Comece a digitar…`,
@@ -932,6 +972,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
           moreApps: "Aplikasi lain oleh TaiOne ↗",
           moreAppsLabel: "Aplikasi lain oleh TaiOne (dibuka di tab baru)",
+          share: "Bagikan aplikasi ini",
+          shareCopied: "Tautan disalin.",
+          shareFallback: "Salin tautan:",
+          guideSteps: ["Ketuk layar untuk **mengetik** atau gunakan **mikrofon** keyboard untuk dikte.","Ketuk **Selesai** untuk menutup keyboard dan menampilkan teks sebesar mungkin.","**Geser ke bawah** dari tengah (atau tekan **F2**) untuk frasa sering dan terbaru.","Setelah menekan **Hapus**, ketuk **Urungkan** dalam **6 detik** untuk mengembalikan."],
           lang: 'id',
           title: 'Papan Teks Besar',
           placeholderDesktop: `Mulai mengetik…`,
@@ -974,6 +1018,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
           moreApps: "Xem thêm ứng dụng của TaiOne ↗",
           moreAppsLabel: "Xem thêm ứng dụng của TaiOne (mở trong thẻ mới)",
+          share: "Chia sẻ ứng dụng này",
+          shareCopied: "Đã sao chép liên kết.",
+          shareFallback: "Sao chép liên kết:",
+          guideSteps: ["Chạm vào màn hình để **nhập** hoặc dùng **micrô** trên bàn phím để đọc chính tả.","Nhấn **Xong** để ẩn bàn phím và hiển thị chữ phóng to tối đa.","**Vuốt xuống** từ giữa màn hình (hoặc nhấn **F2**) để mở câu thường dùng và gần đây.","Sau khi nhấn **Xóa**, nhấn **Hoàn tác** trong vòng **6 giây** để khôi phục."],
           lang: 'vi',
           title: 'Bảng Chữ Lớn',
           placeholderDesktop: `Bắt đầu nhập…`,
@@ -1016,6 +1064,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
           moreApps: "Weitere Apps von TaiOne ↗",
           moreAppsLabel: "Weitere Apps von TaiOne (öffnet in einem neuen Tab)",
+          share: "Diese App teilen",
+          shareCopied: "Link kopiert.",
+          shareFallback: "Link kopieren:",
+          guideSteps: ["Tippe zum **Schreiben** auf den Bildschirm oder nutze das **Mikrofon** der Tastatur.","Tippe auf **Fertig**, um die Tastatur zu schließen und den Text maximal groß anzuzeigen.","**Wische aus der Mitte nach unten** (oder drücke **F2**) für häufige und letzte Sätze.","Nach **Löschen** kannst du den Text innerhalb von **6 Sekunden** mit **Rückgängig** wiederherstellen."],
           lang: 'de',
           title: 'Großschrift-Tafel',
           placeholderDesktop: `Einfach lostippen…`,
@@ -1058,6 +1110,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
           moreApps: "Autres applications de TaiOne ↗",
           moreAppsLabel: "Autres applications de TaiOne (s’ouvre dans un nouvel onglet)",
+          share: "Partager cette appli",
+          shareCopied: "Lien copié.",
+          shareFallback: "Copier le lien :",
+          guideSteps: ["Touchez l’écran pour **écrire** ou utilisez le **micro** du clavier pour dicter.","Touchez **Terminé** pour masquer le clavier et afficher le texte en grand.","**Glissez vers le bas** depuis le centre (ou appuyez sur **F2**) pour ouvrir les phrases fréquentes et récentes.","Après **Effacer**, touchez **Annuler** sous **6 secondes** pour restaurer le texte."],
           lang: 'fr',
           title: 'Tableau Grand Texte',
           placeholderDesktop: `Commencez à écrire…`,
@@ -1100,6 +1156,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
           moreApps: "Altre app di TaiOne ↗",
           moreAppsLabel: "Altre app di TaiOne (si apre in una nuova scheda)",
+          share: "Condividi questa app",
+          shareCopied: "Link copiato.",
+          shareFallback: "Copia link:",
+          guideSteps: ["Tocca lo schermo per **scrivere** o usa il **microfono** della tastiera per dettare.","Tocca **Fine** per chiudere la tastiera e mostrare il testo a schermo intero.","**Scorri verso il basso** dal centro (o premi **F2**) per frasi frequenti e recenti.","Dopo **Cancella**, tocca **Annulla** entro **6 secondi** per ripristinare."],
           lang: 'it',
           title: 'Lavagna Testo Grande',
           placeholderDesktop: `Inizia a scrivere…`,
@@ -1142,6 +1202,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
           moreApps: "TaiOne’ın diğer uygulamaları ↗",
           moreAppsLabel: "TaiOne’ın diğer uygulamaları (yeni sekmede açılır)",
+          share: "Bu uygulamayı paylaş",
+          shareCopied: "Bağlantı kopyalandı.",
+          shareFallback: "Bağlantıyı kopyala:",
+          guideSteps: ["**Yazmak** için ekrana dokunun veya dikte için klavyedeki **mikrofonu** kullanın.","Klavyeyi gizleyip metni büyük göstermek için **Bitti**’ye dokunun.","Sık kullanılan ve son cümleler için ortadan **aşağı kaydırın** (veya **F2**’ye basın).","**Temizle** sonrası **6 saniye** içinde **Geri al** ile metni geri getirebilirsiniz."],
           lang: 'tr',
           title: 'Büyük Yazı Panosu',
           placeholderDesktop: `Yazmaya başlayın…`,
@@ -1184,6 +1248,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
           moreApps: "Другие приложения TaiOne ↗",
           moreAppsLabel: "Другие приложения TaiOne (откроется в новой вкладке)",
+          share: "Поделиться приложением",
+          shareCopied: "Ссылка скопирована.",
+          shareFallback: "Скопируйте ссылку:",
+          guideSteps: ["Нажмите на экран, чтобы **печатать**, или используйте **микрофон** клавиатуры для диктовки.","Нажмите **Готово**, чтобы скрыть клавиатуру и показать текст крупно.","**Смахните вниз** от центра (или нажмите **F2**) для частых и недавних фраз.","После **Очистить** нажмите **Отменить** в течение **6 секунд**, чтобы вернуть текст."],
           lang: 'ru',
           title: 'Доска Крупного Текста',
           placeholderDesktop: `Начните печатать…`,
@@ -1226,6 +1294,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
           moreApps: "تطبيقات TaiOne الأخرى ↗",
           moreAppsLabel: "تطبيقات TaiOne الأخرى (يفتح في علامة تبويب جديدة)",
+          share: "مشاركة هذا التطبيق",
+          shareCopied: "تم نسخ الرابط.",
+          shareFallback: "انسخ الرابط:",
+          guideSteps: ["المس الشاشة **للكتابة** أو استخدم **ميكروفون** لوحة المفاتيح للإملاء.","اضغط **تم** لإخفاء لوحة المفاتيح وعرض النص بأكبر حجم.","**اسحب للأسفل** من المنتصف (أو اضغط **F2**) لعرض العبارات المتكررة والأخيرة.","بعد **مسح** يمكنك الضغط على **تراجع** خلال **6 ثوانٍ** لاستعادة النص."],
           lang: 'ar',
           dir: 'rtl',
           title: 'لوحة النص الكبير',
@@ -1269,6 +1341,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
           moreApps: "TaiOne के अन्य ऐप देखें ↗",
           moreAppsLabel: "TaiOne के अन्य ऐप देखें (नए टैब में खुलेगा)",
+          share: "यह ऐप साझा करें",
+          shareCopied: "लिंक कॉपी हो गया।",
+          shareFallback: "लिंक कॉपी करें:",
+          guideSteps: ["**लिखने** के लिए स्क्रीन पर टैप करें या कीबोर्ड के **माइक्रोफ़ोन** से बोलकर लिखें।","कीबोर्ड छिपाकर बड़े अक्षरों में दिखाने के लिए **पूर्ण** दबाएँ।","अक्सर और हाल के वाक्यों के लिए बीच से **नीचे स्वाइप** करें (या **F2** दबाएँ)।","**साफ़ करें** के बाद **6 सेकंड** के भीतर **पूर्ववत करें** से टेक्स्ट वापस लाएँ।"],
           lang: 'hi',
           title: 'बड़ा टेक्स्ट बोर्ड',
           placeholderDesktop: `लिखना शुरू करें…`,
@@ -1311,6 +1387,10 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           author: "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
           moreApps: "ดูแอปอื่น ๆ ของ TaiOne ↗",
           moreAppsLabel: "ดูแอปอื่น ๆ ของ TaiOne (เปิดในแท็บใหม่)",
+          share: "แชร์แอปนี้",
+          shareCopied: "คัดลอกลิงก์แล้ว",
+          shareFallback: "คัดลอกลิงก์:",
+          guideSteps: ["แตะหน้าจอเพื่อ**พิมพ์** หรือใช้**ไมโครโฟน**บนแป้นพิมพ์เพื่อพูดแทนการพิมพ์","แตะ **เสร็จสิ้น** เพื่อซ่อนแป้นพิมพ์และแสดงข้อความขนาดใหญ่เต็มจอ","**ปัดลง**จากกลางหน้าจอ (หรือกด **F2**) เพื่อเปิดประโยคที่ใช้บ่อยและล่าสุด","หลังแตะ **ล้าง** สามารถแตะ **เลิกทำ** ภายใน **6 วินาที** เพื่อกู้คืนข้อความได้"],
           lang: 'th',
           title: 'กระดานอักษรใหญ่',
           placeholderDesktop: `เริ่มพิมพ์ได้เลย…`,
@@ -2023,7 +2103,8 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
         const link = document.getElementById('installManifest');
         if (!link || location.protocol === 'file:') return;
         let url = code === 'en' ? './manifest.json' : './manifest-' + code + '.webmanifest';
-        if (navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches) {
+        const fromCatalog = Boolean(window.__fromWebApps) || new URLSearchParams(location.search).get('from') === 'webApps';
+        if (!fromCatalog && (navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches)) {
           url += '?__assets=installed';
         }
         if (link.getAttribute('href') !== url) link.setAttribute('href', url);
@@ -2042,6 +2123,24 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
         try { history.replaceState(history.state, '', url); } catch {}
         applyLanguage(select.value || automatic());
       };
+
+      const SHARE_URL = 'https://peterkuo.github.io/big-text-board/';
+      function renderGuideSteps(container, steps) {
+        if (!container || !Array.isArray(steps)) return;
+        container.replaceChildren(...steps.map(line => {
+          const p = document.createElement('p');
+          line.split(/(\*\*[^*]+\*\*)/).forEach(part => {
+            if (part.startsWith('**') && part.endsWith('**')) {
+              const strong = document.createElement('strong');
+              strong.textContent = part.slice(2, -2);
+              p.append(strong);
+            } else if (part) {
+              p.append(part);
+            }
+          });
+          return p;
+        }));
+      }
 
       function applyLanguage(next) {
         if (stored(STORAGE_KEYS.common) === null &&
@@ -2065,15 +2164,40 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
         for (const [id, label] of Object.entries({
           btnDone:t.done, btnClear:t.clear, undo:t.undo, tabCommon:t.common, tabRecent:t.recent,
           btnClearRecent:t.clearRecent, btnCloseSheet:t.close, btnAddCommon:t.add, phrases:isTouch ? phrases : phrases+' · F2',
-          languageLabel:t.language, privacyLabel:t.privateLabel, privacyInfo:t.privacyInfo,
-          instructions:t.guide, apple:'iPhone / iPad · '+t.installApple, android:'Android · '+t.installAndroid,
+          shareApp:t.share, languageLabel:t.language, privacyLabel:t.privateLabel, privacyInfo:t.privacyInfo,
+          apple:'iPhone / iPad · '+t.installApple, android:'Android · '+t.installAndroid,
           author:t.author, download:t.download+' · Ctrl+S / ⌘S', moreApps:t.moreApps
         })) if (byId(id)) byId(id).textContent = label;
+        renderGuideSteps(byId('instructions'), t.guideSteps);
+        if (byId('shareStatus')) byId('shareStatus').textContent = '';
         if (byId('moreApps')) byId('moreApps').setAttribute('aria-label', t.moreAppsLabel);
         syncToolbar();
         fitText();
       }
+      if (byId('shareApp')) {
+        byId('shareApp').onclick = async () => {
+          const status = byId('shareStatus');
+          status.textContent = '';
+          try {
+            if (typeof navigator.share === 'function') {
+              await navigator.share({ title: homeNames[code], url: SHARE_URL });
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+          try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+              await navigator.clipboard.writeText(SHARE_URL);
+              status.textContent = t.shareCopied;
+              return;
+            }
+          } catch {}
+          status.textContent = t.shareFallback + ' ' + SHARE_URL;
+        };
+      }
       guide.addEventListener('close', () => {
+        if (byId('shareStatus')) byId('shareStatus').textContent = '';
         syncToolbar();
         fitText();
       });
@@ -2088,7 +2212,7 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
         status.textContent = '';
         try {
           const url = new URL(link.href);
-          const installed = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches;
+          const installed = !window.__fromWebApps && (navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches);
           url.searchParams.set('__assets', installed ? 'installed' : 'browser');
           const response = await fetch(url, {cache:'no-store'});
           const source = await response.text();
@@ -2211,8 +2335,19 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
     return labels[code] || labels[code.split('-')[0]] ||
       (/^zh/i.test(code) ? labels[/Hans|CN/i.test(code) ? 'zh-CN' : 'zh-TW'] : labels.en);
   }
-  const installedMode = navigator.standalone === true ||
-  (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches);
+  const launchParams = new URLSearchParams(location.search);
+  const fromWebApps = Boolean(window.__fromWebApps) || launchParams.get('from') === 'webApps';
+  if (fromWebApps) {
+    window.__fromWebApps = true;
+    if (launchParams.get('from') === 'webApps' || launchParams.has('__launch')) {
+      const cleanUrl = new URL(location.href);
+      if (cleanUrl.searchParams.get('from') === 'webApps') cleanUrl.searchParams.delete('from');
+      cleanUrl.searchParams.delete('__launch');
+      try { history.replaceState(history.state, '', cleanUrl.href); } catch {}
+    }
+  }
+  const installedMode = !fromWebApps && (navigator.standalone === true ||
+  (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches));
   let message;
   function render() {
     const t = text();
