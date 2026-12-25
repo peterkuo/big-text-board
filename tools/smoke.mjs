@@ -1,0 +1,132 @@
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { extname, resolve, sep } from 'node:path';
+
+const root = resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml'
+};
+
+function isAllowedFile(rel) {
+  if (!rel || rel.includes('..') || rel.startsWith('.') || rel.startsWith('tests/') || rel.startsWith('tools/') || rel.startsWith('docs/')) return false;
+  return /^(index\.html|bigTextBoard\.html|version\.js|versions\.js|sw\.js|icon\.svg|manifest\.json|manifest-[a-zA-Z-]+\.webmanifest|icons\/board-\d+\.png|history\/(?:index\.json|v\d+\.html))$/.test(rel);
+}
+
+async function checkRemoteUrl(baseUrl) {
+  const expected = readFileSync(new URL('../version.js', import.meta.url), 'utf8').match(/RELEASE\s*=\s*'([^']+)'/)?.[1] || '';
+  const target = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
+  const [home, ver, offline] = await Promise.all([
+    fetch(target),
+    fetch(target + 'version.js'),
+    fetch(target + 'bigTextBoard.html')
+  ]);
+  const issues = [];
+  if (!home.ok) issues.push(`index HTTP ${home.status}`);
+  if (!ver.ok) issues.push(`version.js HTTP ${ver.status}`);
+  if (!offline.ok) issues.push(`bigTextBoard.html HTTP ${offline.status}`);
+  const verText = ver.ok ? await ver.text() : '';
+  if (expected && !verText.includes(expected)) issues.push(`version mismatch: expected ${expected}`);
+  if (issues.length) {
+    console.error('FAIL pages-smoke:', issues.join('; '));
+    process.exit(1);
+  }
+  console.log(`PASS pages-smoke: ${target} (${expected || 'ok'}, index/version/bigTextBoard 200)`);
+}
+
+async function runBrowserSmoke() {
+  let playwright;
+  try {
+    playwright = await import('playwright');
+  } catch {
+    console.error('FAIL smoke: playwright not installed. Run inside GitHub Actions or install playwright.');
+    process.exit(1);
+  }
+
+  const server = createServer(async (req, res) => {
+    const pathname = new URL(req.url, 'http://localhost').pathname;
+    const rel = pathname === '/' ? 'index.html' : pathname.slice(1);
+    if (isAllowedFile(rel)) {
+      const abs = resolve(root, rel);
+      if (abs.startsWith(root + sep)) {
+        try {
+          const data = await readFile(abs);
+          res.writeHead(200, { 'Content-Type': types[extname(rel)] || 'text/plain; charset=utf-8' });
+          res.end(data);
+          return;
+        } catch { /* fallthrough 404 */ }
+      }
+    }
+    res.writeHead(404).end();
+  });
+
+  await new Promise(resolveListen => server.listen(0, '127.0.0.1', resolveListen));
+  const { port } = server.address();
+  const url = `http://127.0.0.1:${port}/`;
+  const browser = await playwright.chromium.launch();
+  const failures = [];
+  const viewports = [
+    { name: 'desktop', width: 1280, height: 800 },
+    { name: 'mobile', width: 390, height: 844 }
+  ];
+
+  try {
+    for (const vp of viewports) {
+      const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, permissions: ['clipboard-read', 'clipboard-write'] });
+      const page = await context.newPage();
+      page.on('console', msg => { if (msg.type() === 'error') failures.push(`[${vp.name}] console.error: ${msg.text()}`); });
+      page.on('pageerror', err => failures.push(`[${vp.name}] pageerror: ${err.message}`));
+      page.on('response', res => { if (res.status() >= 400 && !res.url().includes('favicon.ico')) failures.push(`[${vp.name}] HTTP ${res.status()}: ${res.url()}`); });
+      await page.goto(url, { waitUntil: 'networkidle' });
+
+      const metrics = await page.evaluate(() => ({
+        overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+        helpVisible: Boolean(document.getElementById('appHelp')?.getBoundingClientRect().height)
+      }));
+      if (metrics.overflow) failures.push(`[${vp.name}] horizontal overflow detected`);
+      if (!metrics.helpVisible) failures.push(`[${vp.name}] #appHelp not visible`);
+
+      await page.fill('#board', 'Hello smoke');
+      await page.reload({ waitUntil: 'networkidle' });
+      const restored = await page.inputValue('#board');
+      if (restored !== 'Hello smoke') failures.push(`[${vp.name}] draft not restored after reload`);
+
+      await page.click('#btnClear');
+      const undoHidden = await page.getAttribute('#undo', 'hidden');
+      if (undoHidden !== null) failures.push(`[${vp.name}] #undo not shown after clear`);
+      await page.click('#undo');
+      if ((await page.inputValue('#board')) !== 'Hello smoke') failures.push(`[${vp.name}] undo did not restore text`);
+
+      await page.click('#appHelp');
+      await page.click('#shareApp');
+      await page.waitForTimeout(150);
+      const toastShown = await page.evaluate(() => document.getElementById('shareToast')?.classList.contains('show') || Boolean(document.getElementById('shareStatus')?.textContent));
+      if (!toastShown) failures.push(`[${vp.name}] share feedback did not appear`);
+      await page.click('#closeGuide');
+      await context.close();
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+
+  if (failures.length) {
+    console.error(`FAIL smoke (${failures.length} issues):\n` + failures.join('\n'));
+    process.exit(1);
+  }
+  console.log('PASS smoke: desktop(1280x800) + mobile(390x844), 0 console/pageerror, 0 HTTP>=400, 0 overflow, reload/undo/share ok');
+}
+
+const urlFlag = process.argv.indexOf('--url');
+if (urlFlag !== -1 && process.argv[urlFlag + 1]) {
+  await checkRemoteUrl(process.argv[urlFlag + 1]);
+} else {
+  await runBrowserSmoke();
+}

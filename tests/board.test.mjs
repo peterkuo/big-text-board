@@ -131,3 +131,24 @@ test('an editing tap clears once without clicking through to Undo, while present
   send('click');
   assert.equal(clears,2);
 });
+
+test('R2 robustness, design tokens, reduced motion, Open Graph and corrupted-list fallback',()=>{
+  for(const token of ['--bg:','--surface:','--ink:','--accent:','--line:','--radius:','--tap-min: 44px'])
+    assert.ok(html.includes(token),'missing token '+token);
+  assert.match(html,/prefers-reduced-motion:\s*reduce/);
+  assert.match(html,/<meta property="og:type" content="website"/);
+  assert.match(html,/<meta property="og:title"/);
+  assert.match(html,/<meta property="og:description"/);
+  assert.match(html,/<meta property="og:image"/);
+  assert.match(html,/id="errorBanner"/);
+  assert.match(html,/id="shareToast"/);
+  assert.match(html,/unhandledrejection/);
+  assert.match(html,/bigTextBoard\.schemaVersion/);
+  assert.match(html,/e\.key === '\?'/);
+  assert.doesNotMatch(html,/localStorage\.clear\(/);
+  const store=new Map([['bad','{broken'],['mixed',JSON.stringify([null,123,'  ','ok','second'])]]);
+  const box={STORAGE_KEYS:{recent:'mixed'},localStorage:{getItem:k=>store.has(k)?store.get(k):null}};
+  const fn=runInNewContext(html.slice(html.indexOf('function loadList('),html.indexOf('const rawSchema ='))+'\nloadList',box);
+  assert.deepEqual([...fn('bad',['fallback'])],['fallback']);
+  assert.deepEqual([...fn('mixed',['fallback'])],['ok','second']);
+});

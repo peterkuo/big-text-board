@@ -1,5 +1,27 @@
 # 大字對話板交接
 
+## v032 R2 規範升級、UI 打磨、CI 與發布（2026-12-25）
+
+- **目前進度**：已完成 `v032`（對齊 `webapp-kit` `d6540e5` 四層知識庫、防禦性前端、系列 Design Tokens、微互動契約、UI 細節打磨、GitHub Actions CI），已封存上一版 `v031`（`35d7711`）至 `history/v031.html`，待執行提交與推送 `origin/main`（`webApps` 公開清單留待協調者統一批次同步，本輪未修改）。
+- **本版變更（v032）**：
+  - **四層 `docs/KNOWLEDGE.md`**：對齊範本重整為四層（願景／憲法／真人原話 → 給人看的技術真相 → 核心決策與踩坑 → 近期收件區），保留所有既有原則、原話與避坑紀錄（≤ 150 行）。
+  - **防禦性前端與穩健性**：
+    - `STORAGE_KEYS.schema = 'bigTextBoard.schemaVersion'`（`SCHEMA_VERSION = 1`），`loadList()` 新增字串與空白過濾、依類別限制上限（最近 20／常用 30），損毀 JSON 與非字串元素安全降級不拋錯。
+    - 新增全域 `window.error` / `unhandledrejection` 逃生出口 `#errorBanner`（獨立於主腳本、18 語系翻譯、忽略 `AbortError` 與 `ResizeObserver loop`、僅透過 `localStorage.removeItem` 清除 6 個已知鍵，相容 `history.mjs` 隔離）。
+    - 嚴格零外部執行期依賴（Zero CDN Drift），離線建置精準白名單維持不變。
+  - **系列一致性、微互動與 UI 打磨**：
+    - `:root` 對齊共用 Design Tokens：`--bg`、`--surface`、`--ink`、`--accent`、`--line`、`--radius`、`--tap-min: 44px`，保留 v027 深色閱讀器色系（`--muted` 微調至 `0.42` 改善大字提示可讀性 ≥ 3.1:1）。
+    - 補齊 `@media (prefers-reduced-motion: reduce)` 與 `<meta property="og:image" content="https://peterkuo.github.io/big-text-board/icons/board-512.png" />`（離線／封存建置自動剝除）。
+    - R053 分享鈕（沿用「？」頂端位置、僅分享乾淨正式網址）成功複製改用浮動不擠動版面之 `#shareToast`（置於 `<dialog>` 內確保 top-layer 可見、1.8 秒自動淡出）；剪貼簿被拒時於 `#shareStatus` 顯示可一鍵全選的 `<bdi class="share-url-copy">`。
+    - 補齊 `?` 快捷鍵開說明（焦點在輸入框／面板開啟／組字中／組合鍵時停用），與既有 `Esc`、`F2`、`Ctrl/⌘+S` 一致。
+    - 常用／最近面板之 `.tab`、`.btn.sm`、`.add-input` 與 `#appGuide summary` 全數達 `44px` 觸控高度；補齊 `.btn.primary:hover`、`.phrase-btn:hover`、`.icon-btn:hover`、`.add-input:focus`、`#appHelp` 毛玻璃襯底與按壓縮放回饋（工具列 `.btn` 依 v031 決議維持 `36px` 保留最大大字空間）。
+  - **CI 與煙霧測試**：新增 `.github/workflows/verify.yml`（執行 `node --test`、Playwright `tools/smoke.mjs` 與公開站部署後 `--url` 檢查）與 Silent-on-Pass 之 `tools/smoke.mjs`。
+  - **歷史封存與離線建置**：`node tools/prepare-preview.mjs` 編為 `v032` 並重建 `bigTextBoard.html`、`version.js`；`node tools/history.mjs 35d77111036f6f183e8ab99c83f2e9b33dde5713` 封存 `v031` 並更新 `history/index.json`。
+- **已驗證（v032）**：
+  - `node --test`：**14/14 通過**（新增 R2 Tokens／`prefers-reduced-motion`／`og:image`／`#errorBanner`／`#shareToast`／`schemaVersion`／`?` 快捷鍵／損毀 JSON 防護測試）。
+  - 無頭 Edge CDP 煙霧測試（暫存腳本已刪）：桌面 `1280x800`、手機 `390x844`（`zh-TW`＋`ar` RTL）及離線單檔 `file://bigTextBoard.html` 均 0 `console.error`、0 `pageerror`、0 HTTP≥400、0 外部請求、0 水平溢位；驗證無重複 `id`、`?` 快捷鍵（輸入框內停用／外部開啟）、草稿重整還原＋`schemaVersion=1`、清除／復原、R053 分享 Toast 0px 位移與 1.8s 淡出及剪貼簿拒絶退回、損毀 JSON 與非字串元素安全降級、面板控制項 ≥ 44px、`#errorBanner` 顯示／關閉、`history/index.json` 頂筆為 `v031`。
+- **下一步**：協調者統一批次同步 `webApps` 公開清單至 `v032`；實機驗證 iPhone/iPad Safari 與 Android Chrome（含 R053 原生分享 Toast、R037 清單入口更新、R034 閱讀排版、面板 44px 觸控、錯誤逃生出口與系統 `prefers-reduced-motion`）。
+
 ## v031 實作、發布與收尾（2026-12-25）
 
 - **目前進度**：已完成 `v031` 實作、自動化驗證、本機提交與發布至 GitHub Pages。

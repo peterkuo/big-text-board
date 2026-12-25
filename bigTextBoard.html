@@ -16,16 +16,21 @@
   <title>Big Text Board</title>
   <style>
     :root {
-      /* iPhone Safari 閱讀器深色模式（黑底灰白字） */
+      /* iPhone Safari 閱讀器深色模式（黑底灰白字）＋全系列共用 Design Tokens */
       --bg: #121212;
-      --fg: #d6d6d8;
-      --muted: rgba(214, 214, 216, 0.34);
+      --surface: #202022;
+      --ink: #d6d6d8;
+      --accent: #e5e5e7;
+      --line: rgba(255, 255, 255, 0.12);
+      --radius: 12px;
+      --tap-min: 44px;
+      --fg: var(--ink);
+      --muted: rgba(214, 214, 216, 0.42);
       --toolbar-bg: rgba(30, 30, 32, 0.88);
-      --toolbar-border: rgba(255, 255, 255, 0.12);
+      --toolbar-border: var(--line);
       --btn-bg: rgba(255, 255, 255, 0.11);
       --btn-hover: rgba(255, 255, 255, 0.2);
       --btn-fg: #e5e5e7;
-      --accent: #e5e5e7;
       --accent-fg: #121212;
       --danger: #dc2626;
       --danger-hover: #b91c1c;
@@ -203,6 +208,10 @@
       color: var(--accent-fg);
     }
 
+    .btn.primary:hover {
+      background: #ffffff;
+    }
+
     .btn.danger {
       background: var(--danger);
       color: #ffffff;
@@ -314,15 +323,21 @@
     .add-input {
       flex: 1;
       min-width: 0;
-      height: 42px;
-      border-radius: 12px;
-      border: 1px solid var(--toolbar-border);
+      min-height: var(--tap-min);
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
       background: rgba(255, 255, 255, 0.07);
       color: var(--btn-fg);
       font-family: inherit;
       font-size: 16px;
       padding: 0 14px;
       outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .add-input:focus {
+      border-color: rgba(184, 219, 252, 0.72);
+      background: rgba(255, 255, 255, 0.1);
     }
 
     .add-input::placeholder {
@@ -363,23 +378,33 @@
       transition: background-color 0.12s ease;
     }
 
+    .phrase-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
     .phrase-btn:active {
       background: var(--btn-hover);
     }
 
     .icon-btn {
       appearance: none;
-      border: 1px solid var(--toolbar-border);
+      border: 1px solid var(--line);
       background: rgba(255, 255, 255, 0.07);
       color: var(--btn-fg);
       border-radius: 14px;
       width: 46px;
+      min-height: var(--tap-min);
       flex-shrink: 0;
       font-size: 18px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      transition: background-color 0.12s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
     }
 
     .icon-btn.pinned {
@@ -415,69 +440,120 @@
       z-index: 21;
       right: max(16px, env(safe-area-inset-right));
       bottom: max(16px, env(safe-area-inset-bottom));
-      width: 44px;
-      height: 44px;
+      width: var(--tap-min);
+      height: var(--tap-min);
       border: 1px solid currentColor;
       color: inherit;
-      background: transparent;
+      background: rgba(18, 18, 18, 0.65);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       border-radius: 50%;
       font: bold 20px system-ui;
       cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
     }
-    #closeGuide { width:44px; border:0; border-radius:50%; background:none; cursor:pointer }
-    #appHelp:hover, #closeGuide:hover { color:white; background:#ffffff10 }
+    #appHelp:active { transform: scale(0.94) }
+    #closeGuide { width:var(--tap-min); border:0; border-radius:50%; background:none; cursor:pointer; transition:background-color 0.15s ease }
+    #appHelp:hover, #closeGuide:hover { color:white; background:#ffffff18 }
     .sheet-header, .sheet-actions, .toolbar { flex-wrap:wrap }
     .sheet { padding-inline:max(16px,env(safe-area-inset-left),env(safe-area-inset-right)); max-height:min(82vh, var(--visible,100dvh)) }
     .sheet-actions { margin-inline-start:auto }
     .phrase-list { flex:auto; min-height:0 }
     .toolbar, .tabs { max-width:100% }
     .tab, .btn { min-height:36px; height:auto; white-space:normal; overflow-wrap:anywhere }
+    .sheet :is(.tab, .btn.sm) { min-height:var(--tap-min) }
     @media (orientation:landscape) {
       .stage { padding-inline:max(12px,env(safe-area-inset-left),env(safe-area-inset-right)) }
     }
     :is(button,a,input,select,summary):focus-visible { outline:2px solid #b8dbfc; outline-offset:-2px }
     #appGuide {
-      margin:auto; width:min(94vw,440px); max-height:85dvh; background:#202022;
+      margin:auto; width:min(94vw,440px); max-height:85dvh; background:var(--surface);
       color:#e6e6ea; border:1px solid #38383d; border-radius:22px;
-      padding:0 20px 16px; font:16px/1.5 system-ui; overflow-wrap:anywhere; overscroll-behavior:contain
+      padding:0 20px 16px; font:16px/1.5 system-ui; overflow-wrap:anywhere; overscroll-behavior:contain;
+      box-shadow:0 20px 56px rgba(0,0,0,0.55)
     }
     #appGuide::backdrop { background:#000a }
-    #appGuide header, .setting { display:flex; gap:12px; align-items:center; border-bottom:1px solid #ffffff1a }
-    #appGuide header { position:sticky; top:0; padding:10px 0; background:#202022; z-index:1 }
+    #appGuide header, .setting { display:flex; gap:12px; align-items:center; border-bottom:1px solid var(--line) }
+    #appGuide header { position:sticky; top:0; padding:10px 0; background:var(--surface); z-index:1 }
     #guideTitle { font-size:1.17rem; margin:0; flex:0 1 auto; min-width:0 }
     .release { font-size:.85rem; color:#bfbfc6; white-space:nowrap; flex-shrink:0 }
     .byline { color:#9c9ca6 }
-    #closeGuide { margin-inline-start:auto; height:44px; font-size:26px; flex:none; color:inherit }
+    #closeGuide { margin-inline-start:auto; height:var(--tap-min); font-size:26px; flex:none; color:inherit }
     .setting { justify-content:space-between; padding:8px 0; min-height:54px; cursor:pointer }
     #privacy { width:21px; height:21px; flex:none; margin-inline:10px; accent-color:#d8e4ef }
     #appGuide :is(select,#shareApp,#phrases,#download,#update) {
-      padding:10px 12px; min-height:44px; background:#343438; border:0; border-radius:12px;
-      color:inherit; font:inherit; cursor:pointer; max-width:100%
+      padding:10px 12px; min-height:var(--tap-min); background:#343438; border:1px solid var(--line); border-radius:var(--radius);
+      color:inherit; font:inherit; cursor:pointer; max-width:100%;
+      transition:background-color 0.15s ease, transform 0.1s ease
     }
     #appGuide #langSelect { min-width:0; max-width:60% }
     #appGuide :is(#shareApp,#download,#phrases,#update:not([hidden])) { display:block; width:100%; text-align:center; text-decoration:none; margin-top:12px }
     #appGuide :is(#shareApp,#download,#phrases,#update):hover { background:#424249 }
+    #appGuide :is(#shareApp,#download,#phrases,#update):active { transform:scale(0.985) }
     #shareStatus { margin-top:6px; font-size:.88rem; color:#c0c0c7 }
     #shareStatus:empty { display:none }
+    .share-url-copy { user-select:all; -webkit-user-select:all; color:#e6e6ea; word-break:break-all }
+    .toast {
+      position:fixed; left:50%; bottom:max(24px, calc(env(safe-area-inset-bottom) + 16px));
+      transform:translate(-50%, 10px); max-width:min(88vw, 360px);
+      padding:10px 18px; border-radius:999px;
+      background:#2f2f34; color:#f5f5f7; border:1px solid rgba(255,255,255,0.18);
+      box-shadow:0 10px 30px rgba(0,0,0,0.45);
+      font-size:.92rem; line-height:1.35; text-align:center;
+      opacity:0; pointer-events:none; z-index:100;
+      transition:opacity 0.2s ease, transform 0.2s ease
+    }
+    .toast.show { opacity:1; transform:translate(-50%, 0) }
+    .error-banner {
+      position:fixed; top:max(12px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+      z-index:120; width:min(92vw, 440px); padding:12px 14px;
+      border-radius:var(--radius); background:#2a2020; color:#f5eaea;
+      border:1px solid rgba(248,113,113,0.45); box-shadow:0 12px 32px rgba(0,0,0,0.55);
+      font:14px/1.45 system-ui; display:flex; flex-direction:column; gap:10px
+    }
+    .error-banner[hidden] { display:none }
+    .error-banner-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end }
+    .error-banner button {
+      min-height:var(--tap-min); padding:0 14px; border-radius:10px;
+      border:1px solid rgba(255,255,255,0.2); background:#3a2d2d; color:#fff;
+      font:600 14px system-ui; cursor:pointer
+    }
+    .error-banner button:hover { background:#4c3b3b }
     .guide-steps { margin:12px 0 16px }
     .guide-steps p { margin:0 0 8px }
     .guide-steps p:last-child { margin-bottom:0 }
     .guide-steps strong { color:#f2f2f5; font-weight:650 }
-    #appGuide summary { padding:11px 0; cursor:pointer; font-weight:550 }
+    #appGuide summary { display:list-item; box-sizing:border-box; min-height:var(--tap-min); padding:11px 0; cursor:pointer; font-weight:550 }
     #appGuide p { margin:10px 0 16px }
     #appGuide :is(p,footer,#updateStatus,small) { color:#c0c0c7; font-size:.91rem; line-height:1.6 }
     #updateStatus, #appGuide footer { margin-top:12px }
     #appGuide pre { white-space:pre-wrap; font:13px/1.5 monospace; direction:ltr }
-    #moreApps { display:inline-flex; align-items:center; min-height:44px; padding:8px 0; color:#d6d6dc; font-size:.94rem; text-decoration:underline; text-underline-offset:3px }
+    #moreApps { display:inline-flex; align-items:center; min-height:var(--tap-min); padding:8px 0; color:#d6d6dc; font-size:.94rem; text-decoration:underline; text-underline-offset:3px }
     #moreApps:hover { color:#fff }
     @media (max-height:480px) {
       .sheet { max-height:var(--visible,100dvh); overflow:auto }
       .phrase-list { flex-shrink:0 }
     }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 
 </head>
 <body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span id="errorBannerText">Something went wrong. You can reload or reset local settings.</span>
+    <div class="error-banner-actions">
+      <button type="button" id="errorDismissBtn">Dismiss</button>
+      <button type="button" id="errorResetBtn">Reset settings</button>
+      <button type="button" id="errorReloadBtn">Reload</button>
+    </div>
+  </div>
   <button type="button" id="appHelp" aria-haspopup="dialog" aria-label="Help">?</button>
   <div class="app" id="app">
     <main class="stage" id="stage">
@@ -550,20 +626,93 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" aria-label="More apps by TaiOne (opens in a new tab)">More apps by TaiOne ↗</a></footer>
+    <div id="shareToast" class="toast" role="status" aria-live="polite"></div>
   </dialog>
 
   <!-- 隱藏量測器 -->
   <div id="measurer" aria-hidden="true"></div>
 
   <script>
-    const APP_VERSION = 'v031';
     (() => {
+      const errorLabels = {
+        en: ['Something went wrong. You can reload or reset local settings.', 'Reload', 'Reset settings', 'Dismiss'],
+        'zh-TW': ['發生未預期的錯誤，可重新載入或重設本機設定。', '重新載入', '重設設定', '關閉'],
+        'zh-CN': ['发生意外错误，可重新加载或重置本地设置。', '重新加载', '重置设置', '关闭'],
+        ja: ['予期しないエラーが発生しました。再読み込みするか設定をリセットできます。', '再読み込み', '設定をリセット', '閉じる'],
+        ko: ['예기치 않은 오류가 발생했습니다. 새로 고치거나 설정을 초기화할 수 있습니다.', '새로 고침', '설정 초기화', '닫기'],
+        es: ['Se produjo un error inesperado. Puedes recargar o restablecer los ajustes.', 'Recargar', 'Restablecer ajustes', 'Cerrar'],
+        pt: ['Ocorreu um erro inesperado. Você pode recarregar ou redefinir as configurações.', 'Recarregar', 'Redefinir configurações', 'Fechar'],
+        fr: ['Une erreur inattendue est survenue. Rechargez la page ou réinitialisez les réglages.', 'Recharger', 'Réinitialiser', 'Fermer'],
+        de: ['Ein unerwarteter Fehler ist aufgetreten. Neu laden oder Einstellungen zurücksetzen.', 'Neu laden', 'Zurücksetzen', 'Schließen'],
+        it: ['Si è verificato un errore imprevisto. Ricarica o reimposta le impostazioni.', 'Ricarica', 'Reimposta', 'Chiudi'],
+        ru: ['Произошла непредвиденная ошибка. Перезагрузите страницу или сбросьте настройки.', 'Перезагрузить', 'Сбросить настройки', 'Закрыть'],
+        tr: ['Beklenmeyen bir hata oluştu. Yenileyebilir veya ayarları sıfırlayabilirsiniz.', 'Yenile', 'Ayarları sıfırla', 'Kapat'],
+        ar: ['حدث خطأ غير متوقع. يمكنك إعادة التحميل أو إعادة ضبط الإعدادات.', 'إعادة التحميل', 'إعادة الضبط', 'إغلاق'],
+        hi: ['एक अनपेक्षित त्रुटि हुई। आप पुनः लोड या सेटिंग्स रीसेट कर सकते हैं।', 'पुनः लोड करें', 'सेटिंग्स रीसेट करें', 'बंद करें'],
+        bn: ['একটি অপ্রত্যাশিত ত্রুটি হয়েছে। আপনি পুনরায় লোড বা সেটিংস রিসেট করতে পারেন।', 'পুনরায় লোড করুন', 'সেটিংস রিসেট করুন', 'বন্ধ করুন'],
+        id: ['Terjadi kesalahan tak terduga. Anda dapat memuat ulang atau mengatur ulang setelan.', 'Muat ulang', 'Atur ulang setelan', 'Tutup'],
+        vi: ['Đã xảy ra lỗi không mong muốn. Bạn có thể tải lại hoặc đặt lại cài đặt.', 'Tải lại', 'Đặt lại cài đặt', 'Đóng'],
+        th: ['เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถโหลดใหม่หรือรีเซ็ตการตั้งค่าได้', 'โหลดใหม่', 'รีเซ็ตการตั้งค่า', 'ปิด']
+      };
+      const banner = document.getElementById('errorBanner');
+      if (!banner) return;
+      const textEl = document.getElementById('errorBannerText');
+      const reloadBtn = document.getElementById('errorReloadBtn');
+      const resetBtn = document.getElementById('errorResetBtn');
+      const dismissBtn = document.getElementById('errorDismissBtn');
+      const keysToClear = [
+        'bigTextBoard.currentText',
+        'bigTextBoard.language',
+        'bigTextBoard.private',
+        'bigTextBoard.history',
+        'bigTextBoard.commonPhrases',
+        'bigTextBoard.schemaVersion'
+      ];
+      function updateLabels() {
+        const lang = document.documentElement.lang || '';
+        const row = errorLabels[lang] || errorLabels[lang.split('-')[0]] ||
+          (/^zh/i.test(lang) ? errorLabels[/Hans|CN/i.test(lang) ? 'zh-CN' : 'zh-TW'] : errorLabels.en);
+        textEl.textContent = row[0];
+        reloadBtn.textContent = row[1];
+        resetBtn.textContent = row[2];
+        dismissBtn.textContent = row[3];
+      }
+      function showRecovery(reason) {
+        if (reason && reason.name === 'AbortError') return;
+        const msg = String((reason && reason.message) || reason || '');
+        if (/ResizeObserver loop/i.test(msg)) return;
+        try { updateLabels(); banner.hidden = false; } catch {}
+      }
+      window.addEventListener('error', event => {
+        if (event && (event.error || event.message)) showRecovery(event.error || event.message);
+      });
+      window.addEventListener('unhandledrejection', event => {
+        showRecovery(event && event.reason);
+      });
+      dismissBtn.onclick = () => { banner.hidden = true; };
+      reloadBtn.onclick = () => { try { location.reload(); } catch {} };
+      resetBtn.onclick = () => {
+        for (const key of keysToClear) {
+          try { localStorage.removeItem(key); } catch {}
+        }
+        try { location.reload(); } catch { banner.hidden = true; }
+      };
+      updateLabels();
+      new MutationObserver(updateLabels).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    })();
+  </script>
+
+  <script>
+    const APP_VERSION = 'v032';
+    (() => {
+      const SCHEMA_VERSION = 1;
       const STORAGE_KEYS = {
         text: 'bigTextBoard.currentText',
         language: 'bigTextBoard.language',
         private: 'bigTextBoard.private',
         recent: 'bigTextBoard.history',
         common: 'bigTextBoard.commonPhrases',
+        schema: 'bigTextBoard.schemaVersion',
       };
 
       const I18N = {
@@ -1461,14 +1610,25 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
       let commonList = loadList(STORAGE_KEYS.common, t.defaultCommon);
 
       function loadList(key, fallback) {
+        const limit = key === STORAGE_KEYS.recent ? 20 : 30;
         try {
           const raw = localStorage.getItem(key);
           if (raw === null) return [...fallback];
           const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) ? parsed.slice(0, 30) : [...fallback];
+          if (!Array.isArray(parsed)) return [...fallback];
+          return parsed
+            .filter(item => typeof item === 'string' && item.trim().length > 0)
+            .map(item => item.trim())
+            .slice(0, limit);
         } catch {
           return [...fallback];
         }
+      }
+
+      const rawSchema = stored(STORAGE_KEYS.schema);
+      const savedSchema = rawSchema !== null && /^\d+$/.test(rawSchema) ? Number(rawSchema) : 0;
+      if (savedSchema < SCHEMA_VERSION) {
+        remember(STORAGE_KEYS.schema, String(SCHEMA_VERSION));
       }
 
       function saveList(key, list) {
@@ -2018,6 +2178,13 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
         if (e.key === 'F2' && !sheet.classList.contains('open')) {
           e.preventDefault();
           openSheet();
+        } else if (e.key === '?' && !sheet.classList.contains('open') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const active = document.activeElement;
+          const typing = active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.isContentEditable);
+          if (!typing) {
+            e.preventDefault();
+            byId('appHelp').click();
+          }
         } else if (e.key === 'Escape' && !e.repeat) {
           if (sheet.classList.contains('open')) closeSheet();
           else if (e.target === board) clearBoard();
@@ -2126,6 +2293,17 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
         syncToolbar();
         fitText();
       }
+      let shareToastTimer;
+      function showShareToast(msg) {
+        const toast = byId('shareToast');
+        if (!toast) return;
+        clearTimeout(shareToastTimer);
+        toast.textContent = msg;
+        toast.classList.add('show');
+        shareToastTimer = setTimeout(() => {
+          toast.classList.remove('show');
+        }, 1800);
+      }
       if (byId('shareApp')) {
         byId('shareApp').onclick = async () => {
           const status = byId('shareStatus');
@@ -2141,14 +2319,21 @@ SOFTWARE.</pre></details><a id="moreApps" href="https://peterkuo.github.io/webAp
           try {
             if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
               await navigator.clipboard.writeText(SHARE_URL);
-              status.textContent = t.shareCopied;
+              showShareToast(t.shareCopied);
               return;
             }
           } catch {}
-          status.textContent = t.shareFallback + ' ' + SHARE_URL;
+          const urlSpan = document.createElement('bdi');
+          urlSpan.dir = 'ltr';
+          urlSpan.className = 'share-url-copy';
+          urlSpan.textContent = SHARE_URL;
+          status.replaceChildren(t.shareFallback + ' ', urlSpan);
         };
       }
       guide.addEventListener('close', () => {
+        clearTimeout(shareToastTimer);
+        const toast = byId('shareToast');
+        if (toast) toast.classList.remove('show');
         if (byId('shareStatus')) byId('shareStatus').textContent = '';
         syncToolbar();
         fitText();
