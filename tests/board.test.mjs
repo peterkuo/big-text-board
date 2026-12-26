@@ -152,3 +152,20 @@ test('R2 robustness, design tokens, reduced motion, Open Graph and corrupted-lis
   assert.deepEqual([...fn('bad',['fallback'])],['fallback']);
   assert.deepEqual([...fn('mixed',['fallback'])],['ok','second']);
 });
+
+test('v033 review fixes: thumb-first sheet controls, inline confirm + undo toast, slim Help and WakeLock',()=>{
+  assert.ok(html.indexOf('id="phraseList"') < html.indexOf('class="sheet-controls"'), 'phraseList should precede bottom sheet controls');
+  assert.ok(html.indexOf('id="addCommonForm"') < html.indexOf('id="sheetHeader"'), 'sheetHeader tabs should sit at the bottom thumb zone');
+  assert.match(html,/id="sheetToast"/);
+  assert.match(html,/id="sheetToastUndo"/);
+  assert.doesNotMatch(html,/\bconfirm\(/,'should not use native browser confirm()');
+  assert.match(html,/id="guideMore"/);
+  assert.match(html,/id="guideMoreSummary"/);
+  assert.match(html,/navigator\.wakeLock/);
+  assert.match(html,/body\.presenting #btnClear/);
+  assert.doesNotMatch(html,/· GoatCounter/);
+  for(const lang of languages) {
+    assert.equal(dictionary[lang].guideSteps.length, 2, lang+' guideSteps should be concise 2 lines');
+    assert.ok(dictionary[lang].placeholderDesktop.includes('F2'), lang+' placeholderDesktop should mention F2');
+  }
+});

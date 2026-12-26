@@ -1,5 +1,27 @@
 # 大字對話板交接
 
+## v033 依 REVIEW.md 完成 Top 3 與關鍵問題修繕（2026-12-26）
+
+- **目前進度**：已完成 `v033` 實作、單元測試、穩定性靜態與煙霧測試，並提交推送至 `origin/main`（`webApps` 公開清單透過 `directory-queue` 排程／留待總控統一同步）。
+- **本版變更（v033）**：
+  - **常用／最近面板 `#sheet` 拇指友善化與刪除防呆（Top 1 + R098/R099）**：
+    - 保留「從螢幕中段下滑」開啟手勢與向上滑關閉手勢，將 `.sheet-controls`（`#addCommonForm` 與 `.sheet-header` 分頁／清空／關閉列）移至 `.phrase-list` 下方貼靠拇指熱區。
+    - 常用句 `✕` 刪除改為在面板內顯示 5 秒可點「復原」的 `#sheetToast`；新增超過 30 句上限時亦於 `#sheetToast` 溫和提示不再靜默截斷。
+    - `#btnClearRecent` 移除瀏覽器原生 `confirm()`，改為行內二次點擊確認（3.5 秒自動取消），清空後同樣提供 5 秒 `#sheetToast` 復原。
+  - **「？」視窗 `#appGuide` 兩層瘦身與去工程師腔（Top 2）**：
+    - 第一屏聚焦高頻項目：強調區隔之 `#shareApp`、語言切換、圓角撥動開關風格之 `#privacy`、`#phrases` 與精簡為 2 行的加粗 `#instructions`（保留原 `I18N[*].guide` 與 18 份介紹頁相容）。
+    - 將安裝教學、檢查更新、無網路備份檔（去除 `HTML` 術語，觸控裝置隱藏 `Ctrl+S / ⌘S`）、白話統計說明（去除 `· GoatCounter` 字樣）、`versions.js` 歷史版本、署名與 MIT 條款統一收進單一 `<details id="guideMore">`。
+  - **展示態 `WakeLock` 與主畫面微調（Top 3 + R100）**：
+    - 進入 `.presenting` 狀態自動請求 `navigator.wakeLock` 防止展示中途熄屏（離開展示態或切出前景自動釋放，不支援時靜默降級）。
+    - 工具列 `.toolbar .btn` 維持 `36px` 視覺高度並以透明 `::before` 外擴觸控熱區達 `44px`、`gap` 增至 `10px`；展示態下 `#btnClear` 改為低干擾中性半透明色。
+    - 18 語系 `placeholderDesktop` 全數補上 `F2` 常用句提示，並同步補齊 `guideMore`、`phraseRemoved`、`phraseLimit`、`recentCleared` 與更新後之 `emptyCommon`／`download`／`guideSteps`。
+  - **版本與建置**：`node tools/prepare-preview.mjs` 編為 `v033` 並重建 `version.js` 與離線單檔 `bigTextBoard.html`。
+- **已驗證（v033）**：
+  - `node --test`：**15/15 通過**（新增 `v033` 面板順序、無原生 `confirm()`、Toast 復原、`#guideMore`、2 行 `guideSteps`、`F2` 提示與 `wakeLock` 回歸測試）。
+  - `stability-lint big-text-board`：**0 error(s), 0 warn(s)**。
+  - `stability-smoke big-text-board`：**5/5 gates 通過**。
+- **待實機驗證**：iPhone/iPad Safari 與 Android Chrome 單手拇指操作 `#sheet` 底部控制列、WakeLock 實機常亮、原生虛擬鍵盤收合與聽寫。
+
 ## v032 R2 規範升級、UI 打磨、CI 與發布（2026-12-25）
 
 - **目前進度**：已完成 `v032`（對齊 `webapp-kit` `d6540e5` 四層知識庫、防禦性前端、系列 Design Tokens、微互動契約、UI 細節打磨、GitHub Actions CI），已封存上一版 `v031`（`35d7711`）至 `history/v031.html`，待執行提交與推送 `origin/main`（`webApps` 公開清單留待協調者統一批次同步，本輪未修改）。
