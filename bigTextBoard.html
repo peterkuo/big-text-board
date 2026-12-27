@@ -479,7 +479,8 @@
       }
     }
     :root { color-scheme: dark }
-    [hidden], .presenting #appHelp, body:has(.sheet.open) #appHelp { display: none }
+    [hidden] { display: none !important; }
+    .presenting #appHelp, body:has(.sheet.open) #appHelp { display: none; }
     #appHelp {
       position: fixed;
       z-index: 21;
@@ -780,7 +781,7 @@ SOFTWARE.</pre></details>
   </script>
 
   <script>
-    const APP_VERSION = 'v033';
+    const APP_VERSION = 'v034';
     (() => {
       const SCHEMA_VERSION = 1;
       const STORAGE_KEYS = {
