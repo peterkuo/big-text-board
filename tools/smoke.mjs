@@ -80,6 +80,8 @@ async function runBrowserSmoke() {
   try {
     for (const vp of viewports) {
       const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, permissions: ['clipboard-read', 'clipboard-write'] });
+      // Exercise the copy fallback without opening a native share sheet in automation.
+      await context.addInitScript(() => Object.defineProperty(navigator, 'share', {value:undefined}));
       const page = await context.newPage();
       page.on('console', msg => { if (msg.type() === 'error') failures.push(`[${vp.name}] console.error: ${msg.text()}`); });
       page.on('pageerror', err => failures.push(`[${vp.name}] pageerror: ${err.message}`));
@@ -92,6 +94,34 @@ async function runBrowserSmoke() {
       }));
       if (metrics.overflow) failures.push(`[${vp.name}] horizontal overflow detected`);
       if (!metrics.helpVisible) failures.push(`[${vp.name}] #appHelp not visible`);
+
+      const fit = await page.evaluate(() => {
+        const board = document.querySelector('#board');
+        const vv = window.visualViewport;
+        const problems = [];
+        const check = (height, text) => {
+          Object.defineProperty(vv, 'height', {configurable:true, value:height});
+          vv.dispatchEvent(new Event('resize'));
+          board.value = text;
+          board.dispatchEvent(new Event('input'));
+          const rect = board.getBoundingClientRect();
+          if (rect.top < 0 || rect.bottom > height + 0.5 ||
+              board.scrollHeight > board.clientHeight || board.scrollWidth > board.clientWidth)
+            problems.push('clipped at ' + height + 'px, length ' + text.length);
+          return parseFloat(board.style.fontSize);
+        };
+        const small = innerHeight - 100;
+        check(small, '');
+        check(small, '我現在聽不清楚，請你大聲一點。');
+        const typing = check(412, '好');
+        const full = check(innerHeight, '好');
+        if (full <= typing || (innerWidth >= 1000 && full <= 380)) problems.push('single character not enlarged');
+        if (check(innerHeight, '你好，請慢說') >= full) problems.push('shortening did not enlarge text');
+        delete vv.height;
+        vv.dispatchEvent(new Event('resize'));
+        return problems;
+      });
+      failures.push(...fit.map(problem => '[' + vp.name + '] ' + problem));
 
       await page.fill('#board', 'Hello smoke');
       await page.reload({ waitUntil: 'networkidle' });

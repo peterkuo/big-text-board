@@ -14,6 +14,21 @@ export function nextVersion(previous) {
   return 'v' + String(number + 1n).padStart(3, '0');
 }
 
+// An explicitly numbered follow-up can build on one committed preview awaiting deployment.
+// This changes numbering only. Publication still verifies and archives the deployed commit.
+export function previewBase(remote) {
+  const base = process.env.BOARD_PREVIEW_BASE;
+  if (!base || base === remote) return remote;
+  if (!/^[a-f0-9]{40}$/.test(base) || git('rev-parse',base+'^') !== remote)
+    throw Error('Expected a committed preview directly after origin/main');
+  git('merge-base','--is-ancestor',base,'HEAD');
+  const version = nextVersion(git('show',remote+':index.html'));
+  for (const file of ['index.html','bigTextBoard.html']) {
+    if (versionOf(git('show',base+':'+file)) !== version) throw Error('Unverified preview version');
+  }
+  return base;
+}
+
 export function preparePreview() {
   const content = read(source);
   const current = versionOf(content);
@@ -25,7 +40,7 @@ export function preparePreview() {
       if (remote === git('rev-parse','HEAD') && !git('status','--porcelain')) {
         return current; // Viewing an unchanged checkout does not start a release.
       }
-      previous = git('show',remote+':'+source);
+      previous = git('show',previewBase(remote)+':'+source);
     }
   }
   const candidate = nextVersion(previous);

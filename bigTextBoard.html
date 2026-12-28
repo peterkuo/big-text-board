@@ -73,13 +73,13 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: max(24px, calc(env(safe-area-inset-top) + clamp(24px,5svh,48px))) 12px max(16px, env(safe-area-inset-bottom));
+      padding: calc(env(safe-area-inset-top) + 8px) max(6px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
       cursor: text;
       overflow: hidden;
       overscroll-behavior-y: none;
     }
 
-    #board {
+    #board, #measurer {
       width: 100%;
       max-height: 100%;
       border: none;
@@ -97,7 +97,9 @@
       overflow-x: hidden;
       word-break: break-word;
       overflow-wrap: anywhere;
-      padding: 4px 4px 8px;
+      padding: 3px 3px 5px;
+      -webkit-appearance: none;
+      appearance: none;
       scrollbar-width: none;
       overscroll-behavior-y: none;
     }
@@ -107,26 +109,21 @@
     }
 
     #board::placeholder {
-      color: var(--muted);
+      color: #aaaab0;
+      opacity: 1;
       font-weight: 600;
     }
 
-    /* 用於精準量測文字高度的隱藏元素 */
+    /* Use the same native line wrapping as the editable board. */
     #measurer {
       position: fixed;
-      top: -99999px;
-      left: -99999px;
+      max-width: 100%;
+      top: 0;
+      left: 0;
+      height: 1px;
       visibility: hidden;
       pointer-events: none;
-      white-space: pre-wrap;
-      word-break: break-word;
-      overflow-wrap: anywhere;
-      font-family: inherit;
-      font-weight: 700;
-      line-height: 1.18;
-      letter-spacing: 0.01em;
-      text-align: center;
-      padding: 4px 4px 8px;
+      overflow: hidden;
     }
 
     /* 底部極簡懸浮工具列（依狀態動態只顯示必要按鈕） */
@@ -195,6 +192,8 @@
       user-select: none;
       white-space: nowrap;
     }
+
+    .toolbar .btn { font-size: 18px; padding-inline: 14px; }
 
     .toolbar .btn::before {
       content: '';
@@ -473,19 +472,14 @@
       flex-shrink: 0;
     }
 
-    @media (max-width: 640px) {
-      .stage {
-        padding: max(24px, calc(env(safe-area-inset-top) + clamp(24px,5svh,48px))) 8px max(14px, env(safe-area-inset-bottom));
-      }
-    }
     :root { color-scheme: dark }
     [hidden] { display: none !important; }
     .presenting #appHelp, body:has(.sheet.open) #appHelp { display: none; }
     #appHelp {
-      position: fixed;
+      position: absolute;
       z-index: 21;
       right: max(16px, env(safe-area-inset-right));
-      bottom: max(16px, env(safe-area-inset-bottom));
+      bottom: max(8px, env(safe-area-inset-bottom));
       width: var(--tap-min);
       height: var(--tap-min);
       border: 1px solid currentColor;
@@ -494,7 +488,7 @@
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       border-radius: 50%;
-      font: bold 20px system-ui;
+      font: bold 24px system-ui;
       cursor: pointer;
       transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
     }
@@ -619,8 +613,8 @@
       <button type="button" id="errorReloadBtn">Reload</button>
     </div>
   </div>
-  <button type="button" id="appHelp" aria-haspopup="dialog" aria-label="Help">?</button>
   <div class="app" id="app">
+    <button type="button" id="appHelp" aria-haspopup="dialog" aria-label="Help">?</button>
     <main class="stage" id="stage">
       <textarea id="board" rows="1" placeholder="Start typing…"
         autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Big text board"></textarea>
@@ -708,7 +702,7 @@ SOFTWARE.</pre></details>
   </dialog>
 
   <!-- 隱藏量測器 -->
-  <div id="measurer" aria-hidden="true"></div>
+  <textarea id="measurer" rows="1" aria-hidden="true" tabindex="-1" readonly autocomplete="off" spellcheck="false"></textarea>
 
   <script>
     (() => {
@@ -781,7 +775,7 @@ SOFTWARE.</pre></details>
   </script>
 
   <script>
-    const APP_VERSION = 'v035';
+    const APP_VERSION = 'v036';
     (() => {
       const SCHEMA_VERSION = 1;
       const STORAGE_KEYS = {
@@ -2000,93 +1994,54 @@ SOFTWARE.</pre></details>
         }
       }
 
-      /* 永遠自動計算能塞進可視區域的最大字體大小 */
       function fitText() {
         const bottom = app.getBoundingClientRect().bottom;
         const dock = toolbarDock.getBoundingClientRect();
         const help = byId('appHelp').getBoundingClientRect();
-        // Leave the last line and version clear of the bottom-right Help button.
-        // When the keyboard opens, Help can be outside the visual viewport.
-        const reserve = Math.max(
-          dock.height ? Math.max(48, bottom - dock.top + 4) : 0,
-          !board.value && help.height ? bottom - help.top + 4 : 0
-        );
-        stage.style.paddingBottom = reserve > 0 ? Math.ceil(reserve) + 'px' : '';
+        const reserve = Math.max(dock.height ? bottom - dock.top : 0, help.height ? bottom - help.top : 0);
+        stage.style.paddingBottom = reserve ? Math.ceil(reserve + 2) + 'px' : '';
 
-        const style = getComputedStyle(stage);
-        const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-        const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-        const rect = stage.getBoundingClientRect();
-        const availW = Math.max(120, rect.width - padX);
-        const availH = Math.max(1, rect.height - padY);
-        const isPlaceholder = !board.value;
-        const text = board.value || board.placeholder;
+        const css = getComputedStyle(stage);
+        const height = Math.floor(stage.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom));
+        const width = board.clientWidth;
+        if (height < 1 || width < 1) return;
+        const empty = !board.value;
+        const min = empty ? 16 : 24;
+        measurer.style.width = width + 'px';
+        measurer.style.fontWeight = empty ? '600' : '700';
+        // A native placeholder can report a single row even when it wraps.
+        measurer.value = empty ? board.placeholder : board.value;
 
-        const measureText = text.endsWith('\n') ? text + ' ' : text;
-        measurer.style.width = availW + 'px';
-        measurer.style.fontWeight = isPlaceholder ? '600' : '700';
-        // Keep the release label together without limiting the size of typed text.
-        const label = '(' + APP_VERSION + ')';
-        let version;
-        if (isPlaceholder && measureText.endsWith(label)) {
-          version = document.createElement('span');
-          version.style.whiteSpace = 'nowrap';
-          version.textContent = label;
-          measurer.replaceChildren(measureText.slice(0, -label.length), version);
-        } else {
-          measurer.textContent = measureText;
+        function measure(size) {
+          measurer.style.fontSize = size + 'px';
+          return measurer.scrollHeight;
+        }
+        function largest(upper, fits) {
+          let lo = min, hi = Math.max(min, upper);
+          while (lo < hi) {
+            const mid = Math.ceil((lo + hi) / 2);
+            if (fits(mid)) lo = mid;
+            else hi = mid - 1;
+          }
+          return lo;
         }
 
-        // 保留垂直安全餘量，避免 iOS textarea 下緣括號／降部字尾被裁切
-        const safeH = Math.max(1, availH - 18);
-        const minSize = isPlaceholder ? 16 : 24;
-        const maxSize = Math.min(Math.floor(safeH * 0.88), 380);
-        let low = minSize;
-        let high = Math.max(minSize, maxSize);
-        let best = minSize;
-
-        while (low <= high) {
-          const mid = Math.floor((low + high) / 2);
-          measurer.style.fontSize = mid + 'px';
-          // A centered line can overflow into the padding without increasing scrollWidth.
-          const fitsLabel = !version || version.getBoundingClientRect().width <= board.clientWidth - 10;
-          if (fitsLabel && measurer.scrollHeight <= safeH && measurer.scrollWidth <= availW + 1) {
-            best = mid;
-            low = mid + 1;
-          } else {
-            high = mid - 1;
-          }
+        // Reserve two pixels for fractional line boxes. Long messages can scroll at the reading floor.
+        const limit = height - 2;
+        let size = measure(min) > limit ? min : largest(height, px =>
+          measure(px) <= limit && measurer.scrollWidth <= width);
+        const previousScroll = board.scrollTop;
+        function apply(px) {
+          board.style.fontSize = px + 'px';
+          board.style.height = Math.min(height, measure(px) + 2) + 'px';
+          return board.scrollHeight <= board.clientHeight && board.scrollWidth <= board.clientWidth;
         }
-
-        board.style.fontSize = best + 'px';
-        measurer.style.fontSize = best + 'px';
-
-        const targetHeight = Math.min(availH, Math.max(measurer.scrollHeight + 8, best * 1.24));
-        board.style.height = targetHeight + 'px';
-
-        // 若 textarea 實際換行高度仍略超出一點，再微調縮小避免底部截字
-        if (!isPlaceholder) {
-          let guard = 0;
-          while (board.scrollHeight > availH && best > minSize && guard < 12) {
-            best = Math.max(minSize, best - 2);
-            board.style.fontSize = best + 'px';
-            guard++;
-          }
-          if (board.scrollHeight <= availH) {
-            board.style.height = Math.min(availH, Math.max(board.scrollHeight, best * 1.24)) + 'px';
-            board.scrollTop = 0;
-          }
-        } else {
-          // Native placeholders may wrap differently from the measuring element.
-          // Let the keyboard finish moving, then fit the actual available height.
-          if (board.scrollHeight > board.clientHeight) {
-            board.style.height = Math.min(availH, board.scrollHeight + 4) + 'px';
-            while (board.scrollHeight > board.clientHeight + 1 && best > minSize) {
-              board.style.fontSize = --best + 'px';
-            }
-          }
-          board.scrollTop = 0;
+        if (!apply(size) && size > min) {
+          size = largest(size - 1, apply);
+          apply(size);
         }
+        board.scrollTop = board.scrollHeight <= board.clientHeight || empty ? 0 : previousScroll;
+        measurer.value = '';
       }
 
       function dismissKeyboard() {
@@ -2250,13 +2205,12 @@ SOFTWARE.</pre></details>
           const keyboardShrink = Math.max(window.innerHeight - vh, maxViewportHeight - vh);
           const nextKeyboardOpen = isTouch && keyboardShrink > 110;
 
-          if (nextKeyboardOpen) {
-            app.style.height = vh + 'px';
-            app.style.top = window.visualViewport.offsetTop + 'px';
-          } else {
-            // 鍵盤關閉時吃滿 100% 螢幕高度，避免 iOS 主畫面獨立模式底部工具列浮太高
-            app.style.height = '100%';
-            app.style.top = '0px';
+          // Keyboard detection only controls Done. Fit every visible-height change,
+          // including a moving browser bar, without cancelling pinch zoom.
+          const viewport = window.visualViewport;
+          if (viewport.scale <= 1.01) {
+            app.style.height = Math.floor(vh) + 'px';
+            app.style.top = viewport.offsetTop + 'px';
           }
 
           toolbarDock.classList.toggle('kb-open', nextKeyboardOpen);

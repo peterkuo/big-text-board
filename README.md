@@ -2,7 +2,7 @@
 
 [Open Big Text Board](https://peterkuo.github.io/big-text-board/) · [Browse all apps](https://peterkuo.github.io/webApps/)
 
-Type a message and show it across a table or a noisy room. The board fits your words to the screen. It works on iPhone, iPad, Android phones and tablets, and desktop browsers.
+Type a message and show it across a table or a noisy room. The board enlarges your message to fit the visible screen and recalculates when the keyboard opens or closes. Long messages scroll to keep the text readable. It works on iPhone, iPad, Android phones and tablets, and desktop browsers.
 
 ## Write and show a message
 
@@ -47,7 +47,7 @@ node tools/prepare-preview.mjs
 node --test
 ```
 
-Check that origin/main matches the last push. The preview command sets the next version in `index.html` and rebuilds `version.js` and `bigTextBoard.html`. Run it again after edits to update the files without increasing the preview number. Use `node tools/offline.mjs` to rebuild just the current number.
+Check that origin/main matches the last push. If an explicitly requested follow-up builds on a committed preview awaiting publication, set BOARD_PREVIEW_BASE to that preview’s full commit ID for both preview and publication. It must directly follow origin/main and contain the next numbered build. Leave it unset for ordinary releases. The preview command sets the next version in `index.html` and rebuilds `version.js` and `bigTextBoard.html`. Run it again after edits to update the files without increasing the preview number. Use `node tools/offline.mjs` to rebuild just the current number.
 
 Open `bigTextBoard.html` directly for the standalone version. To preview the website from a checkout with the sibling webapp-kit, run `node ../webapp-kit/tools/catalog.mjs` and visit [the board](http://127.0.0.1:4417/bigTextBoard/). If the dashboard is running, use `node ../webapp-kit/tools/catalog.mjs --refresh`.
 

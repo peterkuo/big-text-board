@@ -1,7 +1,7 @@
 // Run only after explicit Git and GitHub Pages approval.
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
-import {nextVersion} from './prepare-preview.mjs';
+import {nextVersion,previewBase} from './prepare-preview.mjs';
 import {archiveRelease,versionOf} from './history.mjs';
 
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:32*1024*1024}).trim();
@@ -32,7 +32,7 @@ function publish(){
   }
   git('merge-base','--is-ancestor',remote,'HEAD');
   verifyDeployment(remote);
-  const version=nextVersion(git('show',remote+':index.html'));
+  const version=nextVersion(git('show',previewBase(remote)+':index.html'));
   if(versionOf(read('index.html'))!==version)throw Error('Prepare and review '+version+' with node tools/prepare-preview.mjs before publishing');
   const files=archiveRelease(remote);
   node('--test');
