@@ -79,7 +79,12 @@ async function runBrowserSmoke() {
 
   try {
     for (const vp of viewports) {
-      const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, permissions: ['clipboard-read', 'clipboard-write'] });
+      const mobile = vp.name === 'mobile';
+      const context = await browser.newContext({
+        ...(mobile ? playwright.devices['iPhone 13'] : {}),
+        viewport: { width: vp.width, height: vp.height }, permissions: ['clipboard-read', 'clipboard-write']
+      });
+      if (mobile) await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', {value:true}));
       // Exercise the copy fallback without opening a native share sheet in automation.
       await context.addInitScript(() => Object.defineProperty(navigator, 'share', {value:undefined}));
       const page = await context.newPage();
@@ -95,7 +100,7 @@ async function runBrowserSmoke() {
       if (metrics.overflow) failures.push(`[${vp.name}] horizontal overflow detected`);
       if (!metrics.helpVisible) failures.push(`[${vp.name}] #appHelp not visible`);
 
-      const fit = await page.evaluate(() => {
+      const fit = await page.evaluate(mobile => {
         const board = document.querySelector('#board');
         const vv = window.visualViewport;
         const problems = [];
@@ -105,17 +110,18 @@ async function runBrowserSmoke() {
           board.value = text;
           board.dispatchEvent(new Event('input'));
           const rect = board.getBoundingClientRect();
+          // v029 permits one horizontal rounding pixel within the 4px padding.
           if (rect.top < 0 || rect.bottom > height + 0.5 ||
-              board.scrollHeight > board.clientHeight || board.scrollWidth > board.clientWidth)
+              board.scrollHeight > board.clientHeight || board.scrollWidth > board.clientWidth + 1)
             problems.push('clipped at ' + height + 'px, length ' + text.length);
           return parseFloat(board.style.fontSize);
         };
-        const small = innerHeight - 100;
+        const small = mobile ? innerHeight - 160 : innerHeight;
         check(small, '');
         check(small, '我現在聽不清楚，請你大聲一點。');
-        const typing = check(412, '好');
+        const typing = mobile ? check(412, '好') : 0;
         const full = check(innerHeight, '好');
-        if (full <= typing || (innerWidth >= 1000 && full <= 380)) problems.push('single character not enlarged');
+        if (full <= typing || full < 340 || full > 380) problems.push('single character outside v029 range');
         if (check(innerHeight, '你好，請慢說') >= full) problems.push('shortening did not enlarge text');
         const promptSize = check(innerHeight, '');
         for (const key of ['scrollWidth', 'scrollHeight']) {
@@ -135,8 +141,32 @@ async function runBrowserSmoke() {
         delete vv.height;
         vv.dispatchEvent(new Event('resize'));
         return problems;
-      });
+      }, mobile);
       failures.push(...fit.map(problem => '[' + vp.name + '] ' + problem));
+
+      if (mobile) {
+        const viewport = (height, offsetTop) => page.evaluate(values => {
+          for (const [key, value] of Object.entries(values))
+            Object.defineProperty(visualViewport, key, {configurable:true, value});
+          visualViewport.dispatchEvent(new Event('resize'));
+        }, {height, offsetTop});
+        await page.tap('#board');
+        await viewport(412, 82);
+        await page.fill('#board', '好');
+        await page.tap('#btnDone');
+        // A stale keyboard offset must not move the restored board off screen.
+        await viewport(vp.height, 132);
+        await page.waitForTimeout(550);
+        const restored = await page.locator('#board').evaluate(board => {
+          const rect = board.getBoundingClientRect();
+          const app = document.querySelector('#app').getBoundingClientRect();
+          return board.value === '好' && !board.readOnly && document.body.classList.contains('presenting') &&
+            parseFloat(board.style.fontSize) >= 340 && app.top === 0 && app.height === innerHeight &&
+            rect.top >= 0 && rect.bottom <= innerHeight && rect.height >= 340 && board.scrollTop === 0;
+        });
+        if (!restored) failures.push('Done did not restore full-screen text');
+        await viewport(vp.height, 0);
+      }
 
       await page.fill('#board', 'Hello smoke');
       await page.reload({ waitUntil: 'networkidle' });
