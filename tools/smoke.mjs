@@ -117,6 +117,21 @@ async function runBrowserSmoke() {
         const full = check(innerHeight, '好');
         if (full <= typing || (innerWidth >= 1000 && full <= 380)) problems.push('single character not enlarged');
         if (check(innerHeight, '你好，請慢說') >= full) problems.push('shortening did not enlarge text');
+        const promptSize = check(innerHeight, '');
+        for (const key of ['scrollWidth', 'scrollHeight']) {
+          const read = Object.getOwnPropertyDescriptor(Element.prototype, key).get;
+          Object.defineProperty(board, key, {configurable:true, get:() => read.call(board) + 1});
+          try {
+            for (const [text, expected] of [['', promptSize], ['好', full]]) {
+              board.value = text;
+              board.dispatchEvent(new Event('input'));
+              if (parseFloat(board.style.fontSize) < expected - 1)
+                problems.push('rounding pixel collapsed font: ' + key);
+            }
+          } finally {
+            delete board[key];
+          }
+        }
         delete vv.height;
         vv.dispatchEvent(new Event('resize'));
         return problems;

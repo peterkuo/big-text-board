@@ -141,13 +141,14 @@
       font-weight: 600;
     }
 
-    /* Use the same native line wrapping as the editable board. */
+    /* Measure natural line boxes independently of the iOS editor's scroll area. */
     #measurer {
       position: fixed;
       max-width: 100%;
       top: 0;
       left: 0;
-      height: 1px;
+      max-height: none;
+      white-space: pre-wrap;
       visibility: hidden;
       pointer-events: none;
       overflow: hidden;
@@ -740,7 +741,7 @@ SOFTWARE.</pre></details>
   </dialog>
 
   <!-- 隱藏量測器 -->
-  <textarea id="measurer" rows="1" aria-hidden="true" tabindex="-1" readonly autocomplete="off" spellcheck="false"></textarea>
+  <div id="measurer" aria-hidden="true"></div>
 
   <script>
     (() => {
@@ -813,7 +814,7 @@ SOFTWARE.</pre></details>
   </script>
 
   <script>
-    const APP_VERSION = 'v036';
+    const APP_VERSION = 'v037';
     (() => {
       const SCHEMA_VERSION = 1;
       const STORAGE_KEYS = {
@@ -2062,12 +2063,13 @@ SOFTWARE.</pre></details>
         const min = empty ? 16 : 24;
         measurer.style.width = width + 'px';
         measurer.style.fontWeight = empty ? '600' : '700';
-        // A native placeholder can report a single row even when it wraps.
-        measurer.value = empty ? board.placeholder : board.value;
+        const text = empty ? board.placeholder : board.value;
+        // Preserve the last empty line, including its caret.
+        measurer.textContent = text.endsWith('\n') ? text + '\u200b' : text;
 
         function measure(size) {
           measurer.style.fontSize = size + 'px';
-          return measurer.scrollHeight;
+          return Math.ceil(measurer.getBoundingClientRect().height);
         }
         function largest(upper, fits) {
           let lo = min, hi = Math.max(min, upper);
@@ -2082,19 +2084,35 @@ SOFTWARE.</pre></details>
         // Reserve two pixels for fractional line boxes. Long messages can scroll at the reading floor.
         const limit = height - 2;
         let size = measure(min) > limit ? min : largest(height, px =>
-          measure(px) <= limit && measurer.scrollWidth <= width);
+          measure(px) <= limit && measurer.scrollWidth <= width + 1);
         const previousScroll = board.scrollTop;
+        let extraWidth = 0, extraHeight = 0;
         function apply(px) {
           board.style.fontSize = px + 'px';
           board.style.height = Math.min(height, measure(px) + 2) + 'px';
-          return board.scrollHeight <= board.clientHeight && board.scrollWidth <= board.clientWidth;
+          // Native controls may wrap a line earlier. Use available height before
+          // reducing the font. A persistent rounding pixel must not reject every size.
+          const needed = board.scrollHeight;
+          if (needed > board.clientHeight + extraHeight && board.clientHeight < height) {
+            board.style.height = Math.min(height, needed + 2) + 'px';
+          }
+          return board.scrollHeight <= board.clientHeight + extraHeight && board.scrollWidth <= board.clientWidth + extraWidth;
         }
         if (!apply(size) && size > min) {
-          size = largest(size - 1, apply);
-          apply(size);
+          const candidate = size;
+          size = largest(candidate - 1, apply);
+          if (!apply(size) && size === min) {
+            // Retry only on axes that still report a rounding pixel at the floor.
+            extraWidth = board.scrollWidth - board.clientWidth;
+            extraHeight = board.scrollHeight - board.clientHeight;
+            if (extraWidth <= 1 && extraHeight <= 1) {
+              size = largest(candidate, apply);
+              apply(size);
+            }
+          }
         }
-        board.scrollTop = board.scrollHeight <= board.clientHeight || empty ? 0 : previousScroll;
-        measurer.value = '';
+        board.scrollTop = board.scrollHeight <= board.clientHeight + 1 || empty ? 0 : previousScroll;
+        measurer.textContent = '';
       }
 
       function dismissKeyboard() {
@@ -2509,6 +2527,19 @@ SOFTWARE.</pre></details>
         window.addEventListener(evt, scheduleToolbarDim, { passive: true });
       });
 
+      let settleTimer;
+      function restoreViewport() {
+        syncViewportHeight();
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(syncViewportHeight, 350);
+      }
+      window.addEventListener('pageshow', restoreViewport);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) restoreViewport();
+      });
+      document.fonts?.ready.then(restoreViewport);
+      window.addEventListener('orientationchange', restoreViewport);
+      board.addEventListener('blur', restoreViewport);
       window.addEventListener('resize', syncViewportHeight);
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', syncViewportHeight);
