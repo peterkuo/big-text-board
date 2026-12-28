@@ -85,9 +85,10 @@ test('private messages stay out of drafts and recent history even after opting b
   const box={board:{value:''},recentList:[], privateMode:false, privateDraft:false,
     STORAGE_KEYS:{text:'draft',recent:'recent',private:'private'},
     stored:k=>saved.get(k), remember:(k,v)=>v===null?saved.delete(k):saved.set(k,v),
-    saveList:(k,v)=>saved.set(k,v), loadList:k=>saved.get(k)||[],
+    hideSheetToast(){},resetClearRecentConfirm(){},
+    updateList:(k,edit)=>saved.set(k,edit(saved.get(k)||[])), loadList:k=>saved.get(k)||[],
     window:{addEventListener(){}},byId:()=>({}),forgetUndo(){},sheet:{classList:{contains:()=>false}}};
-  runInNewContext(html.slice(html.indexOf('function saveDraft()'),html.indexOf('function toggleCommonPhrase(')),box);
+  runInNewContext(html.slice(html.indexOf('function prependPhrase('),html.indexOf('function toggleCommonPhrase(')),box);
   box.board.value='public';
   box.saveDraft();
   box.pushRecent('earlier');
@@ -168,4 +169,37 @@ test('v033 review fixes: thumb-first sheet controls, inline confirm + undo toast
     assert.equal(dictionary[lang].guideSteps.length, 2, lang+' guideSteps should be concise 2 lines');
     assert.ok(dictionary[lang].placeholderDesktop.includes('F2'), lang+' placeholderDesktop should mention F2');
   }
+});
+
+test('queued phrase actions re-read storage and preserve the original button intent',()=>{
+  const saved=new Map(), queue=[];
+  function openTab(){
+    const box={commonList:[], STORAGE_KEYS:{common:'phrases',recent:'recent'},
+      localStorage:{getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)},
+      stored:k=>saved.get(k),remember:(k,v)=>saved.set(k,v),
+      sheet:{classList:{contains:()=>false}},t:{},
+      showSheetToast:(_,undo)=>{box.undo=undo;},withListLock:fn=>queue.push(fn)};
+    const part=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end));
+    runInNewContext(part('function loadList(', 'const rawSchema =')+
+      part('function updateList(', 'function saveDraft(')+
+      part('function toggleCommonPhrase(', 'function syncToolbar('),box);
+    return box;
+  }
+  const a=openTab(),b=openTab();
+  const flush=()=>{while(queue.length)queue.shift()();return JSON.parse(saved.get('phrases'));};
+  a.toggleCommonPhrase('a',false);
+  b.toggleCommonPhrase('b',false);
+  assert.deepEqual(flush(),['b','a']);
+  a.toggleCommonPhrase('b',true,true);
+  b.toggleCommonPhrase('b',true,true);
+  b.toggleCommonPhrase('c',false);
+  assert.deepEqual(flush(),['c','a']);
+  a.undo();
+  assert.deepEqual(flush(),['b','c','a']);
+  a.toggleCommonPhrase('a',true,true);
+  b.toggleCommonPhrase('a',false);
+  b.toggleCommonPhrase('a',true);
+  flush();
+  a.undo();
+  assert.deepEqual(flush(),['b','c']);
 });

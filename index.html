@@ -819,7 +819,7 @@ SOFTWARE.</pre></details>
   </script>
 
   <script>
-    const APP_VERSION = 'v034';
+    const APP_VERSION = 'v035';
     (() => {
       const SCHEMA_VERSION = 1;
       const STORAGE_KEYS = {
@@ -1756,7 +1756,10 @@ SOFTWARE.</pre></details>
       // Text begun in private stays private until the board is cleared or replaced.
       let privateDraft = false;
       window.addEventListener('pageshow', event => {
-        if (event.persisted && stored(STORAGE_KEYS.private) === '1' && !privateMode) setPrivacy(true);
+        if (event.persisted) {
+          setPrivacy(stored(STORAGE_KEYS.private) === '1');
+          syncLists();
+        }
       });
       const app = document.getElementById('app');
       const stage = document.getElementById('stage');
@@ -1884,10 +1887,69 @@ SOFTWARE.</pre></details>
         remember(STORAGE_KEYS.schema, String(SCHEMA_VERSION));
       }
 
-      function saveList(key, list) {
-        try {
-          localStorage.setItem(key, JSON.stringify(list));
-        } catch {}
+      // Serialize only phrase operations. Never merge an old tab's entire snapshot.
+      function withListLock(change) {
+        if (navigator.locks) {
+          return navigator.locks.request('bigTextBoard.lists', async () => {
+            // Allow queued storage notifications from the previous writer to arrive.
+            await new Promise(resolve => setTimeout(resolve, 0));
+            change();
+          });
+        }
+        // Plain HTTP previews have no Web Locks. Use an empty store as a mutex.
+        /* <!-- site:mutex --> */
+        if (window.indexedDB) {
+          const request = indexedDB.open('bigTextBoard.listLock', 1);
+          request.onupgradeneeded = () => request.result.createObjectStore('mutex');
+          request.onsuccess = () => {
+            const db = request.result;
+            const tx = db.transaction('mutex', 'readwrite');
+            tx.objectStore('mutex').get(0).onsuccess = () => change();
+            db.close();
+          };
+          request.onerror = () => change();
+          return;
+        }
+        /* <!-- /site:mutex --> */
+        change();
+      }
+
+      function updateList(key, edit, onSaved) {
+        withListLock(() => {
+          const recent = key === STORAGE_KEYS.recent;
+          if (recent && (privateMode || stored(STORAGE_KEYS.private) === '1')) return;
+          const current = loadList(key, recent ? recentList : commonList);
+          const next = edit(current);
+          if (!next) return;
+          try {
+            localStorage.setItem(key, JSON.stringify(next));
+            onSaved?.();
+          } catch {
+            // Keep a session-only list if storage is unavailable.
+          }
+          if (recent) recentList = next;
+          else commonList = next;
+          if (sheet.classList.contains('open')) renderSheet();
+        });
+      }
+
+      function prependPhrase(list, text, limit) {
+        return [text, ...list.filter(item => item !== text)].slice(0, limit);
+      }
+
+      // Invalidate an earlier undo when another tab deletes again, even after an ABA change.
+      function deletionGuard(key) {
+        const marker = key + '.lastRemoval';
+        const token = Date.now() + ':' + Math.random();
+        remember(marker, token);
+        const recorded = stored(marker);
+        return () => stored(marker) === recorded;
+      }
+
+      function syncLists() {
+        commonList = loadList(STORAGE_KEYS.common, t.defaultCommon);
+        recentList = privateMode ? [] : loadList(STORAGE_KEYS.recent, []);
+        if (sheet.classList.contains('open')) renderSheet();
       }
 
       function saveDraft() {
@@ -1908,6 +1970,8 @@ SOFTWARE.</pre></details>
           recentList = loadList(STORAGE_KEYS.recent, []);
         }
         forgetUndo();
+        hideSheetToast();
+        resetClearRecentConfirm();
         if (sheet.classList.contains('open')) renderSheet();
       }
 
@@ -1917,43 +1981,48 @@ SOFTWARE.</pre></details>
         setPrivacy(active);
       };
       window.addEventListener('storage', event => {
-        if (event.key === STORAGE_KEYS.private) setPrivacy(event.newValue === '1');
+        if (event.key === STORAGE_KEYS.private || event.key === null) {
+          setPrivacy(stored(STORAGE_KEYS.private) === '1');
+        }
+        if (event.key === STORAGE_KEYS.common || event.key === STORAGE_KEYS.recent || event.key === null) {
+          syncLists();
+        }
       });
 
       function pushRecent(text) {
         if (privateMode || privateDraft || stored(STORAGE_KEYS.private) === '1') return;
         const cleaned = text.trim();
         if (!cleaned) return;
-        recentList = [cleaned, ...recentList.filter((item) => item !== cleaned)].slice(0, 20);
-        saveList(STORAGE_KEYS.recent, recentList);
+        updateList(STORAGE_KEYS.recent, list => prependPhrase(list, cleaned, 20));
       }
 
-      function toggleCommonPhrase(text, allowUndo = false) {
+      function toggleCommonPhrase(text, remove, allowUndo = false, onSaved) {
         const cleaned = text.trim();
         if (!cleaned) return;
-        const existingIndex = commonList.indexOf(cleaned);
-        if (existingIndex !== -1) {
-          commonList = commonList.filter((item) => item !== cleaned);
-          saveList(STORAGE_KEYS.common, commonList);
-          renderSheet();
+        updateList(STORAGE_KEYS.common, list => {
+          const index = list.indexOf(cleaned);
+          if (!remove) {
+            if (index < 0 && list.length >= 30) showSheetToast(t.phraseLimit, null, 3400);
+            return prependPhrase(list, cleaned, 30);
+          }
+          // The button represents a specific intent even if another tab already removed it.
+          if (index < 0) return;
+          const valid = deletionGuard(STORAGE_KEYS.common);
           if (allowUndo) {
             showSheetToast(t.phraseRemoved, () => {
-              if (!commonList.includes(cleaned)) {
-                const next = [...commonList];
-                next.splice(Math.min(existingIndex, next.length), 0, cleaned);
-                commonList = next.slice(0, 30);
-                saveList(STORAGE_KEYS.common, commonList);
-                renderSheet();
-              }
+              updateList(STORAGE_KEYS.common, latest => {
+                if (!valid() || latest.includes(cleaned)) return;
+                if (latest.length >= 30) {
+                  showSheetToast(t.phraseLimit, null, 3400);
+                  return;
+                }
+                latest.splice(index, 0, cleaned);
+                return latest;
+              });
             }, 5000);
           }
-        } else {
-          const dropped = commonList.length >= 30;
-          commonList = [cleaned, ...commonList].slice(0, 30);
-          saveList(STORAGE_KEYS.common, commonList);
-          renderSheet();
-          if (dropped) showSheetToast(t.phraseLimit, null, 3400);
-        }
+          return list.filter(item => item !== cleaned);
+        }, onSaved);
       }
 
       function syncToolbar() {
@@ -2177,13 +2246,13 @@ SOFTWARE.</pre></details>
           if (isCommon) {
             actionBtn.textContent = '✕';
             actionBtn.title = t.removeCommon;
-            actionBtn.addEventListener('click', () => toggleCommonPhrase(item, true));
+            actionBtn.addEventListener('click', () => toggleCommonPhrase(item, true, true));
           } else {
             const pinned = commonList.includes(item);
             actionBtn.textContent = pinned ? '★' : '☆';
             actionBtn.title = pinned ? t.unpinCommon : t.pinCommon;
             actionBtn.classList.toggle('pinned', pinned);
-            actionBtn.addEventListener('click', () => toggleCommonPhrase(item, false));
+            actionBtn.addEventListener('click', () => toggleCommonPhrase(item, pinned));
           }
 
           actionBtn.setAttribute('aria-label', actionBtn.title);
@@ -2438,17 +2507,18 @@ SOFTWARE.</pre></details>
           confirmClearRecentTimer = setTimeout(resetClearRecentConfirm, 3500);
           return;
         }
-        const backup = [...recentList];
+        const confirmed = [...recentList];
         resetClearRecentConfirm();
-        recentList = [];
-        saveList(STORAGE_KEYS.recent, recentList);
-        renderSheet();
-        showSheetToast(t.recentCleared, () => {
-          if (privateMode) return;
-          recentList = backup;
-          saveList(STORAGE_KEYS.recent, recentList);
-          renderSheet();
-        }, 5000);
+        updateList(STORAGE_KEYS.recent, latest => {
+          const backup = latest.filter(item => confirmed.includes(item));
+          if (!backup.length) return;
+          const valid = deletionGuard(STORAGE_KEYS.recent);
+          showSheetToast(t.recentCleared, () => {
+            updateList(STORAGE_KEYS.recent, current =>
+              valid() ? [...new Set([...current, ...backup])].slice(0, 20) : null);
+          }, 5000);
+          return latest.filter(item => !confirmed.includes(item));
+        });
       });
 
       btnCloseSheet.addEventListener('click', closeSheet);
@@ -2458,12 +2528,9 @@ SOFTWARE.</pre></details>
         e.preventDefault();
         const val = addCommonInput.value.trim();
         if (!val) return;
-        const dropped = !commonList.includes(val) && commonList.length >= 30;
-        commonList = [val, ...commonList.filter((item) => item !== val)].slice(0, 30);
-        saveList(STORAGE_KEYS.common, commonList);
-        addCommonInput.value = '';
-        renderSheet();
-        if (dropped) showSheetToast(t.phraseLimit, null, 3400);
+        toggleCommonPhrase(val, false, false, () => {
+          if (addCommonInput.value.trim() === val) addCommonInput.value = '';
+        });
       });
 
       document.addEventListener('keydown', (e) => {
