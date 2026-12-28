@@ -124,6 +124,29 @@ async function runBrowserSmoke() {
         if (full <= typing || full < 340 || full > 380) problems.push('single character outside v029 range');
         if (check(innerHeight, '你好，請慢說') >= full) problems.push('shortening did not enlarge text');
         const promptSize = check(innerHeight, '');
+        if (mobile) {
+          const probe = document.querySelector('#measurer');
+          const stage = document.querySelector('#stage');
+          for (const [height, text, floor] of [[350, '', 25], [innerHeight, '搞什麼', 120]]) {
+            const expected = check(height, text);
+            if (expected < floor) problems.push('undersized ' + (text || 'prompt'));
+            for (const key of ['scrollHeight', 'scrollWidth']) {
+              for (const value of [0, 99999]) {
+                Object.defineProperty(probe, key, {configurable:true, value});
+                try {
+                  const size = check(height, text);
+                  const box = board.getBoundingClientRect();
+                  const css = getComputedStyle(stage);
+                  const center = (height + parseFloat(css.paddingTop) - parseFloat(css.paddingBottom)) / 2;
+                  if (Math.abs(size - expected) > 1 || Math.abs((box.top + box.bottom) / 2 - center) > 1)
+                    problems.push('unstable fit with ' + key + '=' + value);
+                } finally {
+                  delete probe[key];
+                }
+              }
+            }
+          }
+        }
         for (const key of ['scrollWidth', 'scrollHeight']) {
           const read = Object.getOwnPropertyDescriptor(Element.prototype, key).get;
           Object.defineProperty(board, key, {configurable:true, get:() => read.call(board) + 1});
