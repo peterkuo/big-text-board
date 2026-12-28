@@ -53,14 +53,7 @@ test('the saved copy is a clean fixed build with the same release, no tracker an
   assert.equal(versionOf(file),versionOf(html));
   assert.match(file,/default-src 'none'/);
   assert.match(file,/Copyright \(c\) 2026 TaiOne/);
-  assert.equal((file.match(/id="moreApps"/g)||[]).length,1);
-  assert.match(file,/<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" aria-label="[^"]*">/);
-  assert.match(file,/<span class="byline">by TaiOne<\/span>/);
-  assert.equal((file.match(/id="shareApp"/g)||[]).length,1);
-  const withoutAllowedUrls=file
-    .replace(/<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" aria-label="[^"]*">/,'')
-    .replace("const SHARE_URL = 'https://peterkuo.github.io/big-text-board/';",'');
-  assert.doesNotMatch(withoutAllowedUrls,/<script[^>]*src=|<link |<img |https?:|goatcounter|navigator\.serviceWorker|versions\.js|fetch\(/i);
+  assert.doesNotMatch(file,/<script[^>]*src=|<link |<img |https?:|goatcounter|navigator\.serviceWorker|versions\.js|fetch\(/i);
   for(const [,body] of file.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(body);
   assert.ok(read('sw.js').includes("'./bigTextBoard.html'"));
   for(const size of [180,192,512]) {
@@ -85,7 +78,7 @@ test('private messages stay out of drafts and recent history even after opting b
   const box={board:{value:''},recentList:[], privateMode:false, privateDraft:false,
     STORAGE_KEYS:{text:'draft',recent:'recent',private:'private'},
     stored:k=>saved.get(k), remember:(k,v)=>v===null?saved.delete(k):saved.set(k,v),
-    hideSheetToast(){},resetClearRecentConfirm(){},
+    hideSheetToast(){},
     updateList:(k,edit)=>saved.set(k,edit(saved.get(k)||[])), loadList:k=>saved.get(k)||[],
     window:{addEventListener(){}},byId:()=>({}),forgetUndo(){},sheet:{classList:{contains:()=>false}}};
   runInNewContext(html.slice(html.indexOf('function prependPhrase('),html.indexOf('function toggleCommonPhrase(')),box);
@@ -133,42 +126,49 @@ test('an editing tap clears once without clicking through to Undo, while present
   assert.equal(clears,2);
 });
 
-test('R2 robustness, design tokens, reduced motion, Open Graph and corrupted-list fallback',()=>{
-  for(const token of ['--bg:','--surface:','--ink:','--accent:','--line:','--radius:','--tap-min: 44px'])
-    assert.ok(html.includes(token),'missing token '+token);
-  assert.match(html,/prefers-reduced-motion:\s*reduce/);
-  assert.match(html,/<meta property="og:type" content="website"/);
-  assert.match(html,/<meta property="og:title"/);
-  assert.match(html,/<meta property="og:description"/);
-  assert.match(html,/<meta property="og:image"/);
-  assert.match(html,/id="errorBanner"/);
-  assert.match(html,/id="shareToast"/);
-  assert.match(html,/unhandledrejection/);
-  assert.match(html,/bigTextBoard\.schemaVersion/);
-  assert.match(html,/e\.key === '\?'/);
+test('v029 board layout, keyboard, gestures and text fitting stay unchanged',()=>{
+  const reference=read('history/v029.html');
+  for(const [start,end] of [
+    ['<style>', '</style>'],
+    ['<div class="app" id="app">','<section class="sheet"'],
+    ['function fitText()', 'function forgetUndo()'],
+    ['function syncViewportHeight()', "tabCommon.addEventListener('click'"]
+  ]) {
+    const part=source=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
+    assert.ok(part(reference).length>100,start);
+    assert.equal(part(html),part(reference),start);
+  }
+  assert.doesNotMatch(html,/id="(?:shareApp|guideMore|moreApps)"/);
+  for (const lang of languages) {
+    assert.ok(dictionary[lang].phraseRemoved && dictionary[lang].recentCleared,lang);
+  }
+});
+
+test('a pending wake lock is released if presentation ends before permission resolves',async()=>{
+  let active=true, released=0, requests=0;
+  const box={navigator:{wakeLock:{request:async()=>{requests++;return {release:async()=>released++};}}},
+    document:{visibilityState:'visible',body:{classList:{contains:()=>active}}}};
+  runInNewContext(html.slice(html.indexOf('let wakeLock ='),html.indexOf("document.addEventListener('visibilitychange', syncWakeLock")),box);
+  const first=box.syncWakeLock();
+  box.syncWakeLock();
+  active=false;
+  await first;
+  assert.equal(requests,1);
+  assert.equal(released,1);
+  active=true;
+  await box.syncWakeLock();
+  box.document.visibilityState='hidden';
+  await box.syncWakeLock();
+  assert.equal(released,2);
+});
+
+test('malformed list entries never propagate to another tab',()=>{
   assert.doesNotMatch(html,/localStorage\.clear\(/);
   const store=new Map([['bad','{broken'],['mixed',JSON.stringify([null,123,'  ','ok','second'])]]);
   const box={STORAGE_KEYS:{recent:'mixed'},localStorage:{getItem:k=>store.has(k)?store.get(k):null}};
-  const fn=runInNewContext(html.slice(html.indexOf('function loadList('),html.indexOf('const rawSchema ='))+'\nloadList',box);
+  const fn=runInNewContext(html.slice(html.indexOf('function loadList('),html.indexOf('function withListLock('))+'\nloadList',box);
   assert.deepEqual([...fn('bad',['fallback'])],['fallback']);
   assert.deepEqual([...fn('mixed',['fallback'])],['ok','second']);
-});
-
-test('v033 review fixes: thumb-first sheet controls, inline confirm + undo toast, slim Help and WakeLock',()=>{
-  assert.ok(html.indexOf('id="phraseList"') < html.indexOf('class="sheet-controls"'), 'phraseList should precede bottom sheet controls');
-  assert.ok(html.indexOf('id="addCommonForm"') < html.indexOf('id="sheetHeader"'), 'sheetHeader tabs should sit at the bottom thumb zone');
-  assert.match(html,/id="sheetToast"/);
-  assert.match(html,/id="sheetToastUndo"/);
-  assert.doesNotMatch(html,/\bconfirm\(/,'should not use native browser confirm()');
-  assert.match(html,/id="guideMore"/);
-  assert.match(html,/id="guideMoreSummary"/);
-  assert.match(html,/navigator\.wakeLock/);
-  assert.match(html,/body\.presenting #btnClear/);
-  assert.doesNotMatch(html,/· GoatCounter/);
-  for(const lang of languages) {
-    assert.equal(dictionary[lang].guideSteps.length, 2, lang+' guideSteps should be concise 2 lines');
-    assert.ok(dictionary[lang].placeholderDesktop.includes('F2'), lang+' placeholderDesktop should mention F2');
-  }
 });
 
 test('queued phrase actions re-read storage and preserve the original button intent',()=>{
@@ -180,7 +180,7 @@ test('queued phrase actions re-read storage and preserve the original button int
       sheet:{classList:{contains:()=>false}},t:{},
       showSheetToast:(_,undo)=>{box.undo=undo;},withListLock:fn=>queue.push(fn)};
     const part=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end));
-    runInNewContext(part('function loadList(', 'const rawSchema =')+
+    runInNewContext(part('function loadList(', 'function withListLock(')+
       part('function updateList(', 'function saveDraft(')+
       part('function toggleCommonPhrase(', 'function syncToolbar('),box);
     return box;

@@ -11,6 +11,8 @@ Type a message and show it across a table or a noisy room. The board enlarges yo
 - **Clear** starts a new message. **Undo** restores the last message for six seconds, until you start another one. Press Escape while typing to clear. Escape closes an open panel first.
 - Swipe down from the middle of the board, press **F2**, or open **? → Frequent / Recent**. Tap a phrase to display it. Star a recent message to keep it, or add your own phrase. Clearing all recent messages asks for confirmation.
 - The version appears in the empty board’s prompt and inside **?**. Open Help at the bottom right while the board is empty or being edited. Help disappears in display mode.
+- On supported devices, the board asks the screen to stay awake while you show a message. Editing or leaving the app releases the request.
+- After deleting a frequent phrase or clearing Recent, tap **Undo** within five seconds while the panel is open. Open tabs coordinate list changes so adding a phrase in one tab preserves additions from another.
 
 ## Privacy
 

@@ -16,21 +16,16 @@
   <title>Big Text Board</title>
   <style>
     :root {
-      /* iPhone Safari 閱讀器深色模式（黑底灰白字）＋全系列共用 Design Tokens */
+      /* iPhone Safari 閱讀器深色模式（黑底灰白字） */
       --bg: #121212;
-      --surface: #202022;
-      --ink: #d6d6d8;
-      --accent: #e5e5e7;
-      --line: rgba(255, 255, 255, 0.12);
-      --radius: 12px;
-      --tap-min: 44px;
-      --fg: var(--ink);
-      --muted: rgba(214, 214, 216, 0.42);
+      --fg: #d6d6d8;
+      --muted: rgba(214, 214, 216, 0.34);
       --toolbar-bg: rgba(30, 30, 32, 0.88);
-      --toolbar-border: var(--line);
+      --toolbar-border: rgba(255, 255, 255, 0.12);
       --btn-bg: rgba(255, 255, 255, 0.11);
       --btn-hover: rgba(255, 255, 255, 0.2);
       --btn-fg: #e5e5e7;
+      --accent: #e5e5e7;
       --accent-fg: #121212;
       --danger: #dc2626;
       --danger-hover: #b91c1c;
@@ -79,11 +74,6 @@
       overscroll-behavior-y: none;
     }
 
-    #board, #measurer {
-      -webkit-text-size-adjust: 100%;
-      text-size-adjust: 100%;
-    }
-
     #board {
       width: 100%;
       max-height: 100%;
@@ -119,7 +109,8 @@
     /* 用於精準量測文字高度的隱藏元素 */
     #measurer {
       position: fixed;
-      inset: 0 auto auto 0;
+      top: -99999px;
+      left: -99999px;
       visibility: hidden;
       pointer-events: none;
       white-space: pre-wrap;
@@ -169,7 +160,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 8px;
       padding: 4px 6px;
       border-radius: 999px;
       background: var(--toolbar-bg);
@@ -180,7 +171,6 @@
     }
 
     .btn {
-      position: relative;
       appearance: none;
       border: none;
       background: var(--btn-bg);
@@ -200,13 +190,6 @@
       white-space: nowrap;
     }
 
-    .toolbar .btn::before {
-      content: '';
-      position: absolute;
-      inset: -4px -2px;
-      min-height: var(--tap-min);
-    }
-
     .btn:hover {
       background: var(--btn-hover);
     }
@@ -220,10 +203,6 @@
       color: var(--accent-fg);
     }
 
-    .btn.primary:hover {
-      background: #ffffff;
-    }
-
     .btn.danger {
       background: var(--danger);
       color: #ffffff;
@@ -231,16 +210,6 @@
 
     .btn.danger:hover {
       background: var(--danger-hover);
-    }
-
-    body.presenting #btnClear {
-      background: rgba(255, 255, 255, 0.14);
-      color: var(--btn-fg);
-    }
-
-    body.presenting #btnClear:hover,
-    body.presenting #btnClear:focus-visible {
-      background: rgba(255, 255, 255, 0.24);
     }
 
     /* 下拉「常用 / 最近」面板 */
@@ -274,7 +243,7 @@
       z-index: 35;
       display: flex;
       flex-direction: column;
-      padding: max(18px, calc(env(safe-area-inset-top) + 14px)) 16px max(12px, env(safe-area-inset-bottom));
+      padding: max(24px, calc(env(safe-area-inset-top) + 26px)) 16px 14px;
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
@@ -284,39 +253,12 @@
       transform: translateY(0);
     }
 
-    .sheet-controls {
-      flex-shrink: 0;
-      border-top: 1px solid var(--line);
-      padding-top: 10px;
-      margin-top: 8px;
-    }
-
     .sheet-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 0;
-    }
-
-    .sheet-toast {
-      flex-shrink: 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 8px;
-      padding: 8px 12px;
-      border-radius: var(--radius);
-      background: #2f2f35;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #f5f5f7;
-      font-size: 14px;
-      line-height: 1.35;
-    }
-
-    .sheet-toast[hidden] {
-      display: none;
+      margin-bottom: 12px;
     }
 
     .tabs {
@@ -372,21 +314,15 @@
     .add-input {
       flex: 1;
       min-width: 0;
-      min-height: var(--tap-min);
-      border-radius: var(--radius);
-      border: 1px solid var(--line);
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--toolbar-border);
       background: rgba(255, 255, 255, 0.07);
       color: var(--btn-fg);
       font-family: inherit;
       font-size: 16px;
       padding: 0 14px;
       outline: none;
-      transition: border-color 0.15s ease, background-color 0.15s ease;
-    }
-
-    .add-input:focus {
-      border-color: rgba(184, 219, 252, 0.72);
-      background: rgba(255, 255, 255, 0.1);
     }
 
     .add-input::placeholder {
@@ -427,33 +363,23 @@
       transition: background-color 0.12s ease;
     }
 
-    .phrase-btn:hover {
-      background: rgba(255, 255, 255, 0.16);
-    }
-
     .phrase-btn:active {
       background: var(--btn-hover);
     }
 
     .icon-btn {
       appearance: none;
-      border: 1px solid var(--line);
+      border: 1px solid var(--toolbar-border);
       background: rgba(255, 255, 255, 0.07);
       color: var(--btn-fg);
       border-radius: 14px;
       width: 46px;
-      min-height: var(--tap-min);
       flex-shrink: 0;
       font-size: 18px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: background-color 0.12s ease;
-    }
-
-    .icon-btn:hover {
-      background: rgba(255, 255, 255, 0.15);
     }
 
     .icon-btn.pinned {
@@ -483,146 +409,66 @@
       }
     }
     :root { color-scheme: dark }
-    [hidden] { display: none !important; }
-    .presenting #appHelp, body:has(.sheet.open) #appHelp { display: none; }
+    [hidden], .presenting #appHelp, body:has(.sheet.open) #appHelp { display: none }
     #appHelp {
       position: fixed;
       z-index: 21;
       right: max(16px, env(safe-area-inset-right));
       bottom: max(16px, env(safe-area-inset-bottom));
-      width: var(--tap-min);
-      height: var(--tap-min);
+      width: 44px;
+      height: 44px;
       border: 1px solid currentColor;
       color: inherit;
-      background: rgba(18, 18, 18, 0.65);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: transparent;
       border-radius: 50%;
       font: bold 20px system-ui;
       cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
     }
-    #appHelp:active { transform: scale(0.94) }
-    #closeGuide { width:var(--tap-min); border:0; border-radius:50%; background:none; cursor:pointer; transition:background-color 0.15s ease }
-    #appHelp:hover, #closeGuide:hover { color:white; background:#ffffff18 }
+    #closeGuide { width:44px; border:0; border-radius:50%; background:none; cursor:pointer }
+    #appHelp:hover, #closeGuide:hover { color:white; background:#ffffff10 }
     .sheet-header, .sheet-actions, .toolbar { flex-wrap:wrap }
     .sheet { padding-inline:max(16px,env(safe-area-inset-left),env(safe-area-inset-right)); max-height:min(82vh, var(--visible,100dvh)) }
     .sheet-actions { margin-inline-start:auto }
     .phrase-list { flex:auto; min-height:0 }
     .toolbar, .tabs { max-width:100% }
     .tab, .btn { min-height:36px; height:auto; white-space:normal; overflow-wrap:anywhere }
-    .sheet :is(.tab, .btn.sm) { min-height:var(--tap-min) }
     @media (orientation:landscape) {
       .stage { padding-inline:max(12px,env(safe-area-inset-left),env(safe-area-inset-right)) }
     }
     :is(button,a,input,select,summary):focus-visible { outline:2px solid #b8dbfc; outline-offset:-2px }
     #appGuide {
-      margin:auto; width:min(94vw,440px); max-height:85dvh; background:var(--surface);
+      margin:auto; width:min(94vw,440px); max-height:85dvh; background:#202022;
       color:#e6e6ea; border:1px solid #38383d; border-radius:22px;
-      padding:0 20px 16px; font:16px/1.5 system-ui; overflow-wrap:anywhere; overscroll-behavior:contain;
-      box-shadow:0 20px 56px rgba(0,0,0,0.55)
+      padding:0 20px 16px; font:16px/1.5 system-ui; overflow-wrap:anywhere; overscroll-behavior:contain
     }
     #appGuide::backdrop { background:#000a }
-    #appGuide header, .setting { display:flex; gap:12px; align-items:center; border-bottom:1px solid var(--line) }
-    #appGuide header { position:sticky; top:0; padding:10px 0; background:var(--surface); z-index:1 }
-    #guideTitle { font-size:1.17rem; margin:0; flex:0 1 auto; min-width:0 }
-    .release { font-size:.85rem; color:#bfbfc6; white-space:nowrap; flex-shrink:0 }
-    .byline { color:#9c9ca6 }
-    #closeGuide { margin-inline-start:auto; height:var(--tap-min); font-size:26px; flex:none; color:inherit }
+    #appGuide header, .setting { display:flex; gap:12px; align-items:center; border-bottom:1px solid #ffffff1a }
+    #appGuide header { position:sticky; top:0; padding:10px 0; background:#202022; z-index:1 }
+    #guideTitle { font-size:1.17rem; margin:0 }
+    #appVersion { font-size:.85rem; color:#bfbfc6 }
+    #closeGuide { margin-inline-start:auto; height:44px; font-size:26px; flex:none; color:inherit }
     .setting { justify-content:space-between; padding:8px 0; min-height:54px; cursor:pointer }
-    #privacy {
-      appearance:none; -webkit-appearance:none; position:relative; flex:none;
-      width:48px; height:28px; border-radius:999px; margin:0;
-      background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.2);
-      cursor:pointer; transition:background-color 0.18s ease, border-color 0.18s ease
+    #privacy { width:21px; height:21px; flex:none; margin-inline:10px; accent-color:#d8e4ef }
+    #appGuide :is(select,#phrases,#download,#update) {
+      padding:10px 12px; min-height:44px; background:#343438; border:0; border-radius:12px;
+      color:inherit; font:inherit; cursor:pointer; max-width:100%
     }
-    #privacy::after {
-      content:''; position:absolute; top:2px; left:2px; width:22px; height:22px;
-      border-radius:50%; background:#e6e6ea; box-shadow:0 1px 4px rgba(0,0,0,0.35);
-      transition:transform 0.18s ease, background-color 0.18s ease
-    }
-    #privacy:checked { background:var(--accent); border-color:var(--accent) }
-    #privacy:checked::after { transform:translateX(20px); background:var(--accent-fg) }
-    #appGuide :is(select,#shareApp,#phrases,#download,#update) {
-      padding:10px 12px; min-height:var(--tap-min); background:#343438; border:1px solid var(--line); border-radius:var(--radius);
-      color:inherit; font:inherit; cursor:pointer; max-width:100%;
-      transition:background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease
-    }
-    #appGuide #shareApp {
-      background:rgba(229,229,231,0.16); border-color:rgba(229,229,231,0.36); font-weight:650
-    }
-    #appGuide #shareApp:hover { background:rgba(229,229,231,0.24) }
-    #guideMore { margin-top:12px; border-top:1px solid var(--line); padding-top:4px }
-    #guideMore > summary { color:#e6e6ea }
-    .guide-about { margin-top:12px; border-top:1px solid var(--line); padding-top:4px }
     #appGuide #langSelect { min-width:0; max-width:60% }
-    #appGuide :is(#shareApp,#download,#phrases,#update:not([hidden])) { display:block; width:100%; text-align:center; text-decoration:none; margin-top:12px }
-    #appGuide :is(#shareApp,#download,#phrases,#update):hover { background:#424249 }
-    #appGuide :is(#shareApp,#download,#phrases,#update):active { transform:scale(0.985) }
-    #shareStatus { margin-top:6px; font-size:.88rem; color:#c0c0c7 }
-    #shareStatus:empty { display:none }
-    .share-url-copy { user-select:all; -webkit-user-select:all; color:#e6e6ea; word-break:break-all }
-    .toast {
-      position:fixed; left:50%; bottom:max(24px, calc(env(safe-area-inset-bottom) + 16px));
-      transform:translate(-50%, 10px); max-width:min(88vw, 360px);
-      padding:10px 18px; border-radius:999px;
-      background:#2f2f34; color:#f5f5f7; border:1px solid rgba(255,255,255,0.18);
-      box-shadow:0 10px 30px rgba(0,0,0,0.45);
-      font-size:.92rem; line-height:1.35; text-align:center;
-      opacity:0; pointer-events:none; z-index:100;
-      transition:opacity 0.2s ease, transform 0.2s ease
-    }
-    .toast.show { opacity:1; transform:translate(-50%, 0) }
-    .error-banner {
-      position:fixed; top:max(12px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
-      z-index:120; width:min(92vw, 440px); padding:12px 14px;
-      border-radius:var(--radius); background:#2a2020; color:#f5eaea;
-      border:1px solid rgba(248,113,113,0.45); box-shadow:0 12px 32px rgba(0,0,0,0.55);
-      font:14px/1.45 system-ui; display:flex; flex-direction:column; gap:10px
-    }
-    .error-banner[hidden] { display:none }
-    .error-banner-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end }
-    .error-banner button {
-      min-height:var(--tap-min); padding:0 14px; border-radius:10px;
-      border:1px solid rgba(255,255,255,0.2); background:#3a2d2d; color:#fff;
-      font:600 14px system-ui; cursor:pointer
-    }
-    .error-banner button:hover { background:#4c3b3b }
-    .guide-steps { margin:12px 0 16px }
-    .guide-steps p { margin:0 0 8px }
-    .guide-steps p:last-child { margin-bottom:0 }
-    .guide-steps strong { color:#f2f2f5; font-weight:650 }
-    #appGuide summary { display:list-item; box-sizing:border-box; min-height:var(--tap-min); padding:11px 0; cursor:pointer; font-weight:550 }
+    #appGuide :is(#download,#phrases,#update:not([hidden])) { display:block; width:100%; text-align:center; text-decoration:none; margin-top:12px }
+    #appGuide :is(#download,#phrases,#update):hover { background:#424249 }
+    #appGuide summary { padding:11px 0; cursor:pointer; font-weight:550 }
     #appGuide p { margin:10px 0 16px }
     #appGuide :is(p,footer,#updateStatus,small) { color:#c0c0c7; font-size:.91rem; line-height:1.6 }
     #updateStatus, #appGuide footer { margin-top:12px }
     #appGuide pre { white-space:pre-wrap; font:13px/1.5 monospace; direction:ltr }
-    #moreApps { display:inline-flex; align-items:center; min-height:var(--tap-min); padding:8px 0; color:#d6d6dc; font-size:.94rem; text-decoration:underline; text-underline-offset:3px }
-    #moreApps:hover { color:#fff }
     @media (max-height:480px) {
       .sheet { max-height:var(--visible,100dvh); overflow:auto }
       .phrase-list { flex-shrink:0 }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-      }
     }
   </style>
 
 </head>
 <body>
-  <div id="errorBanner" class="error-banner" role="alert" hidden>
-    <span id="errorBannerText">Something went wrong. You can reload or reset local settings.</span>
-    <div class="error-banner-actions">
-      <button type="button" id="errorDismissBtn">Dismiss</button>
-      <button type="button" id="errorResetBtn">Reset settings</button>
-      <button type="button" id="errorReloadBtn">Reload</button>
-    </div>
-  </div>
   <button type="button" id="appHelp" aria-haspopup="dialog" aria-label="Help">?</button>
   <div class="app" id="app">
     <main class="stage" id="stage">
@@ -640,50 +486,42 @@
 
   <div class="sheet-backdrop" id="sheetBackdrop"></div>
   <section class="sheet" id="sheet" role="dialog" aria-modal="true" inert>
-    <div class="phrase-list" id="phraseList"></div>
-    <div id="sheetToast" class="sheet-toast" role="status" aria-live="polite" hidden>
-      <span id="sheetToastText"></span>
-      <button type="button" class="btn sm primary" id="sheetToastUndo" hidden>Undo</button>
-    </div>
-    <div class="sheet-controls">
-      <form class="add-bar" id="addCommonForm">
-        <input class="add-input" id="addCommonInput" type="text" placeholder="Add a frequent phrase…" autocomplete="off">
-        <button class="btn primary sm" id="btnAddCommon" type="submit">Add</button>
-      </form>
-      <div class="sheet-header" id="sheetHeader">
-        <div class="tabs">
-          <button class="tab active" id="tabCommon" type="button" aria-pressed="true">Frequent</button>
-          <button class="tab" id="tabRecent" type="button" aria-pressed="false">Recent</button>
-        </div>
-        <div class="sheet-actions">
-          <button class="btn sm" id="btnClearRecent" type="button" style="display:none;">Clear all</button>
-          <button class="btn sm" id="btnCloseSheet" type="button">Close</button>
-        </div>
+    <div class="sheet-header" id="sheetHeader">
+      <div class="tabs">
+        <button class="tab active" id="tabCommon" type="button" aria-pressed="true">Frequent</button>
+        <button class="tab" id="tabRecent" type="button" aria-pressed="false">Recent</button>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn sm" id="btnClearRecent" type="button" style="display:none;">Clear all</button>
+        <button class="btn sm" id="btnCloseSheet" type="button">Close</button>
       </div>
     </div>
+    <form class="add-bar" id="addCommonForm">
+      <input class="add-input" id="addCommonInput" type="text" placeholder="Add a frequent phrase…" autocomplete="off">
+      <button class="btn primary sm" id="btnAddCommon" type="submit">Add</button>
+    </form>
+    <div id="sheetToast" role="status" aria-live="polite" hidden>
+      <span id="sheetToastText"></span>
+      <button type="button" class="btn sm primary" id="sheetToastUndo">Undo</button>
+    </div>
+    <div class="phrase-list" id="phraseList"></div>
     <div class="sheet-handle" id="sheetHandle" aria-hidden="true"></div>
   </section>
 
   <dialog id="appGuide" aria-labelledby="guideTitle">
     <header>
-      <h1 id="guideTitle"></h1><bdi class="release" dir="ltr"><span id="appVersion"></span> <span class="byline">by TaiOne</span></bdi>
+      <h1 id="guideTitle"></h1><bdi id="appVersion" dir="ltr"></bdi>
       <button type="button" id="closeGuide" aria-label="Close">×</button>
     </header>
-    <button type="button" id="shareApp">Share</button>
-    <div id="shareStatus" role="status"></div>
     <label class="setting"><span id="languageLabel"></span><select id="langSelect"></select></label>
     <label class="setting"><span id="privacyLabel"></span><input type="checkbox" id="privacy"></label>
     <p id="privacyInfo"></p>
     <button type="button" id="phrases" aria-keyshortcuts="F2"></button>
-    <div id="instructions" class="guide-steps"></div>
-    <details id="guideMore">
-      <summary id="guideMoreSummary">Install, offline backup &amp; about</summary>
+    <p id="instructions"></p>
 
-      <div id="updateStatus" role="status"></div>
+    <div id="updateStatus" role="status"></div>
 
-      <div class="guide-about">
-        <p id="author"></p>
-        <details><summary>MIT License</summary><pre id="license">MIT License
+    <footer><p id="author"></p><details><summary>MIT License</summary><pre id="license">MIT License
 
 Copyright (c) 2026 peterkuo
 Copyright (c) 2026 TaiOne
@@ -704,97 +542,21 @@ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.</pre></details>
-      </div>
-    </details>
-    <footer><a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" aria-label="More apps by TaiOne (opens in a new tab)">More apps by TaiOne ↗</a></footer>
-    <div id="shareToast" class="toast" role="status" aria-live="polite"></div>
+SOFTWARE.</pre></details></footer>
   </dialog>
 
   <!-- 隱藏量測器 -->
   <div id="measurer" aria-hidden="true"></div>
 
   <script>
+    const APP_VERSION = 'v040';
     (() => {
-      const errorLabels = {
-        en: ['Something went wrong. You can reload or reset local settings.', 'Reload', 'Reset settings', 'Dismiss'],
-        'zh-TW': ['發生未預期的錯誤，可重新載入或重設本機設定。', '重新載入', '重設設定', '關閉'],
-        'zh-CN': ['发生意外错误，可重新加载或重置本地设置。', '重新加载', '重置设置', '关闭'],
-        ja: ['予期しないエラーが発生しました。再読み込みするか設定をリセットできます。', '再読み込み', '設定をリセット', '閉じる'],
-        ko: ['예기치 않은 오류가 발생했습니다. 새로 고치거나 설정을 초기화할 수 있습니다.', '새로 고침', '설정 초기화', '닫기'],
-        es: ['Se produjo un error inesperado. Puedes recargar o restablecer los ajustes.', 'Recargar', 'Restablecer ajustes', 'Cerrar'],
-        pt: ['Ocorreu um erro inesperado. Você pode recarregar ou redefinir as configurações.', 'Recarregar', 'Redefinir configurações', 'Fechar'],
-        fr: ['Une erreur inattendue est survenue. Rechargez la page ou réinitialisez les réglages.', 'Recharger', 'Réinitialiser', 'Fermer'],
-        de: ['Ein unerwarteter Fehler ist aufgetreten. Neu laden oder Einstellungen zurücksetzen.', 'Neu laden', 'Zurücksetzen', 'Schließen'],
-        it: ['Si è verificato un errore imprevisto. Ricarica o reimposta le impostazioni.', 'Ricarica', 'Reimposta', 'Chiudi'],
-        ru: ['Произошла непредвиденная ошибка. Перезагрузите страницу или сбросьте настройки.', 'Перезагрузить', 'Сбросить настройки', 'Закрыть'],
-        tr: ['Beklenmeyen bir hata oluştu. Yenileyebilir veya ayarları sıfırlayabilirsiniz.', 'Yenile', 'Ayarları sıfırla', 'Kapat'],
-        ar: ['حدث خطأ غير متوقع. يمكنك إعادة التحميل أو إعادة ضبط الإعدادات.', 'إعادة التحميل', 'إعادة الضبط', 'إغلاق'],
-        hi: ['एक अनपेक्षित त्रुटि हुई। आप पुनः लोड या सेटिंग्स रीसेट कर सकते हैं।', 'पुनः लोड करें', 'सेटिंग्स रीसेट करें', 'बंद करें'],
-        bn: ['একটি অপ্রত্যাশিত ত্রুটি হয়েছে। আপনি পুনরায় লোড বা সেটিংস রিসেট করতে পারেন।', 'পুনরায় লোড করুন', 'সেটিংস রিসেট করুন', 'বন্ধ করুন'],
-        id: ['Terjadi kesalahan tak terduga. Anda dapat memuat ulang atau mengatur ulang setelan.', 'Muat ulang', 'Atur ulang setelan', 'Tutup'],
-        vi: ['Đã xảy ra lỗi không mong muốn. Bạn có thể tải lại hoặc đặt lại cài đặt.', 'Tải lại', 'Đặt lại cài đặt', 'Đóng'],
-        th: ['เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถโหลดใหม่หรือรีเซ็ตการตั้งค่าได้', 'โหลดใหม่', 'รีเซ็ตการตั้งค่า', 'ปิด']
-      };
-      const banner = document.getElementById('errorBanner');
-      if (!banner) return;
-      const textEl = document.getElementById('errorBannerText');
-      const reloadBtn = document.getElementById('errorReloadBtn');
-      const resetBtn = document.getElementById('errorResetBtn');
-      const dismissBtn = document.getElementById('errorDismissBtn');
-      const keysToClear = [
-        'bigTextBoard.currentText',
-        'bigTextBoard.language',
-        'bigTextBoard.private',
-        'bigTextBoard.history',
-        'bigTextBoard.commonPhrases',
-        'bigTextBoard.schemaVersion'
-      ];
-      function updateLabels() {
-        const lang = document.documentElement.lang || '';
-        const row = errorLabels[lang] || errorLabels[lang.split('-')[0]] ||
-          (/^zh/i.test(lang) ? errorLabels[/Hans|CN/i.test(lang) ? 'zh-CN' : 'zh-TW'] : errorLabels.en);
-        textEl.textContent = row[0];
-        reloadBtn.textContent = row[1];
-        resetBtn.textContent = row[2];
-        dismissBtn.textContent = row[3];
-      }
-      function showRecovery(reason) {
-        if (reason && reason.name === 'AbortError') return;
-        const msg = String((reason && reason.message) || reason || '');
-        if (/ResizeObserver loop/i.test(msg)) return;
-        try { updateLabels(); banner.hidden = false; } catch {}
-      }
-      window.addEventListener('error', event => {
-        if (event && (event.error || event.message)) showRecovery(event.error || event.message);
-      });
-      window.addEventListener('unhandledrejection', event => {
-        showRecovery(event && event.reason);
-      });
-      dismissBtn.onclick = () => { banner.hidden = true; };
-      reloadBtn.onclick = () => { try { location.reload(); } catch {} };
-      resetBtn.onclick = () => {
-        for (const key of keysToClear) {
-          try { localStorage.removeItem(key); } catch {}
-        }
-        try { location.reload(); } catch { banner.hidden = true; }
-      };
-      updateLabels();
-      new MutationObserver(updateLabels).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-    })();
-  </script>
-
-  <script>
-    const APP_VERSION = 'v039';
-    (() => {
-      const SCHEMA_VERSION = 1;
       const STORAGE_KEYS = {
         text: 'bigTextBoard.currentText',
         language: 'bigTextBoard.language',
         private: 'bigTextBoard.private',
         recent: 'bigTextBoard.history',
         common: 'bigTextBoard.commonPhrases',
-        schema: 'bigTextBoard.schemaVersion',
       };
 
       const I18N = {
@@ -808,26 +570,18 @@ SOFTWARE.</pre></details>
           guide: "ট্যাপ করে লিখুন বা কিবোর্ডে বলে লিখুন। বড় করে দেখাতে শেষ চাপুন। বাক্যের জন্য নিচে সোয়াইপ করুন। মোছার পর ৬ সেকেন্ডের মধ্যে ফিরিয়ে আনতে পারেন।",
           installApple: "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
           installAndroid: "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
-          download: "অফলাইন ব্যাকআপ সংরক্ষণ করুন",
+          download: "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
           downloadError: "অনলাইনে আবার চেষ্টা করুন।",
-          guideMore: "ইনস্টল, অফলাইন ব্যাকআপ ও তথ্য",
-          phraseRemoved: "বাক্য সরানো হয়েছে",
-          phraseLimit: "সর্বোচ্চ ৩০টি বাক্য; সবচেয়ে পুরোনোটি সরানো হয়েছে",
-          recentCleared: "সাম্প্রতিক বার্তা মুছে ফেলা হয়েছে",
           author: "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
-          moreApps: "TaiOne-এর আরও অ্যাপ দেখুন ↗",
-          moreAppsLabel: "TaiOne-এর আরও অ্যাপ দেখুন (নতুন ট্যাবে খুলবে)",
-          share: "এই অ্যাপটি শেয়ার করুন",
-          shareCopied: "লিঙ্ক কপি হয়েছে।",
-          shareFallback: "লিঙ্ক কপি করুন:",
-          guideSteps: ["**লিখতে** ট্যাপ করুন বা কিবোর্ডের **মাইক্রোফোন** ব্যবহার করুন; বড় করে দেখাতে **শেষ** চাপুন।","বাক্যের জন্য **নিচে সোয়াইপ** (বা **F2**) করুন; **মুছুন** চাপার পর **৬ সেকেন্ডে** ফেরানো যায়।"],
           lang: 'bn', title: 'বড় লেখা',
-          placeholderDesktop: 'লিখতে শুরু করুন… (F2)',
+          placeholderDesktop: 'লিখতে শুরু করুন…',
           placeholderTouch: 'লিখতে ট্যাপ করুন বা বাক্য দেখতে নিচে সোয়াইপ করুন…',
           done: 'শেষ', clear: 'মুছুন', undo: 'ফিরিয়ে আনুন',
+          phraseRemoved: "বাক্য সরানো হয়েছে",
+          recentCleared: "সাম্প্রতিক বার্তা মুছে ফেলা হয়েছে",
           common: 'প্রিয়', recent: 'সাম্প্রতিক', clearRecent: 'সব মুছুন', close: 'বন্ধ করুন',
           add: 'যোগ করুন', addPlaceholder: 'প্রিয় বাক্য যোগ করুন…',
-          emptyCommon: 'নিচে বাক্য যোগ করুন বা সাম্প্রতিক তালিকায় ★ চাপুন।',
+          emptyCommon: 'উপরে বাক্য যোগ করুন বা সাম্প্রতিক তালিকায় ★ চাপুন।',
           emptyRecent: 'এখনও কোনো বার্তা নেই। মুছে ফেলা বার্তা এখানে রাখা হয়।',
           removeCommon: 'বাক্য সরান', pinCommon: 'প্রিয়তে রাখুন', unpinCommon: 'প্রিয় থেকে সরান',
           defaultCommon: ['খেয়েছেন?', 'পানি খাবেন?', 'শরীর ভালো আছে?', 'একটু অপেক্ষা করুন', 'ঠিক আছে', 'ধীরে সুস্থে করুন'],
@@ -842,33 +596,25 @@ SOFTWARE.</pre></details>
           guide: "點畫面打字，或用鍵盤麥克風聽寫。按「完成」放大展示。從畫面中間往下滑可選常用句。清除後 6 秒內可按「復原」。",
           installApple: "在 Safari 點「分享」→「加入主畫面」→「加入」。",
           installAndroid: "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
-          download: "存成無網路備份檔（單機可用）",
+          download: "下載離線版 HTML",
           downloadError: "請確認網路連線後再試。",
-          guideMore: "安裝、離線備份與關於",
-          phraseRemoved: "已移除常用句",
-          phraseLimit: "已達 30 句上限，已移除最舊一句",
-          recentCleared: "已清空最近對話",
           author: "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
-          moreApps: "查看 TaiOne 的其他應用程式 ↗",
-          moreAppsLabel: "查看 TaiOne 的其他應用程式（另開新分頁）",
-          share: "分享這個工具",
-          shareCopied: "已複製連結。",
-          shareFallback: "請複製連結：",
-          guideSteps: ["點畫面**打字**或用鍵盤**麥克風**聽寫；按 **「完成」** 收鍵盤放大展示。","從中間**往下滑**（或按 **F2**）選常用句；**清除**後 **6 秒內**可按**復原**。"],
           lang: 'zh-Hant-TW',
           title: '大字對話板',
-          placeholderDesktop: `直接開始打字…（F2 常用句）`,
+          placeholderDesktop: `直接開始打字…`,
           placeholderTouch: `點這裡輸入，或往下滑看常用句…`,
           done: '完成',
           clear: '清除',
           undo: '復原',
+          phraseRemoved: "已移除常用句",
+          recentCleared: "已清空最近對話",
           common: '常用',
           recent: '最近',
           clearRecent: '清空',
           close: '關閉',
           add: '新增',
           addPlaceholder: '新增常用句…',
-          emptyCommon: '還沒有常用句，可在下方輸入新增，或在「最近」裡按 ★ 收藏。',
+          emptyCommon: '還沒有常用句，可在上方輸入新增，或在「最近」裡按 ★ 收藏。',
           emptyRecent: '還沒有最近紀錄。按「清除」時會自動記住剛才說過的句子。',
           removeCommon: '移除常用句',
           pinCommon: '加入常用',
@@ -892,33 +638,25 @@ SOFTWARE.</pre></details>
           guide: "点屏幕打字，或用键盘麦克风听写。点完成放大显示。从屏幕中间下滑可选常用语。清除后 6 秒内可撤销。",
           installApple: "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
           installAndroid: "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
-          download: "保存离线备份文件（断网可用）",
+          download: "下载离线版 HTML",
           downloadError: "请联网后重试。",
-          guideMore: "安装、离线备份与关于",
-          phraseRemoved: "已移除常用句",
-          phraseLimit: "已达 30 句上限，已移除最早一句",
-          recentCleared: "已清空最近对话",
           author: "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
-          moreApps: "查看 TaiOne 的其他应用 ↗",
-          moreAppsLabel: "查看 TaiOne 的其他应用（在新标签页中打开）",
-          share: "分享这个工具",
-          shareCopied: "已复制链接。",
-          shareFallback: "请复制链接：",
-          guideSteps: ["点屏幕**打字**或用键盘**麦克风**听写；点 **“完成”** 收起键盘全屏展示。","从中间**下滑**（或按 **F2**）选常用句；**清除**后 **6 秒内**可**撤销**。"],
           lang: 'zh-Hans-CN',
           title: '大字对话板',
-          placeholderDesktop: `直接开始打字…（F2 常用句）`,
+          placeholderDesktop: `直接开始打字…`,
           placeholderTouch: `点这里输入，或下滑看常用句…`,
           done: '完成',
           clear: '清除',
           undo: '撤销',
+          phraseRemoved: "已移除常用句",
+          recentCleared: "已清空最近对话",
           common: '常用',
           recent: '最近',
           clearRecent: '清空',
           close: '关闭',
           add: '添加',
           addPlaceholder: '添加常用句…',
-          emptyCommon: '还没有常用句，可在下方输入添加，或在「最近」里按 ★ 收藏。',
+          emptyCommon: '还没有常用句，可在上方输入添加，或在「最近」里按 ★ 收藏。',
           emptyRecent: '还没有最近记录。按「清除」时会自动记住刚才说过的句子。',
           removeCommon: '移除常用句',
           pinCommon: '加入常用',
@@ -942,33 +680,25 @@ SOFTWARE.</pre></details>
           guide: "Tap to type or dictate with your keyboard. Tap Done to show the text. Swipe down for phrases. After clearing, tap Undo within 6 seconds.",
           installApple: "In Safari, tap Share → Add to Home Screen → Add.",
           installAndroid: "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
-          download: "Save offline backup copy",
+          download: "Download offline HTML",
           downloadError: "Try again when online.",
-          guideMore: "Install, offline backup & about",
-          phraseRemoved: "Phrase removed",
-          phraseLimit: "30-phrase limit reached; oldest removed",
-          recentCleared: "Recent messages cleared",
           author: "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
-          moreApps: "More apps by TaiOne ↗",
-          moreAppsLabel: "More apps by TaiOne (opens in a new tab)",
-          share: "Share this app",
-          shareCopied: "Link copied.",
-          shareFallback: "Copy link:",
-          guideSteps: ["Tap to **type** or use your keyboard **microphone**; tap **Done** to show full screen.","**Swipe down** from the middle (or press **F2**) for phrases; **Undo** stays for **6s** after clearing."],
           lang: 'en',
           title: 'Big Text Board',
-          placeholderDesktop: `Start typing… (F2 for phrases)`,
+          placeholderDesktop: `Start typing…`,
           placeholderTouch: `Tap to type, or swipe down for phrases…`,
           done: 'Done',
           clear: 'Clear',
           undo: 'Undo',
+          phraseRemoved: "Phrase removed",
+          recentCleared: "Recent messages cleared",
           common: 'Frequent',
           recent: 'Recent',
           clearRecent: 'Clear all',
           close: 'Close',
           add: 'Add',
           addPlaceholder: 'Add a frequent phrase…',
-          emptyCommon: 'No frequent phrases yet. Add one below or tap ★ in Recent.',
+          emptyCommon: 'No frequent phrases yet. Add one above or tap ★ in Recent.',
           emptyRecent: 'No recent messages yet. Cleared messages are saved here automatically.',
           removeCommon: 'Remove phrase',
           pinCommon: 'Add to Frequent',
@@ -992,33 +722,25 @@ SOFTWARE.</pre></details>
           guide: "画面をタップして入力するか、キーボードで音声入力します。完了で拡大表示。中央から下にスワイプすると定型文が開きます。消去後6秒間は元に戻せます。",
           installApple: "Safari で「共有」→「ホーム画面に追加」→「追加」。",
           installAndroid: "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
-          download: "オフライン用バックアップを保存",
+          download: "オフライン版 HTML を保存",
           downloadError: "接続を確認して再試行してください。",
-          guideMore: "インストール・オフライン保存・情報",
-          phraseRemoved: "定型文を削除しました",
-          phraseLimit: "上限の 30 件に達したため古い項目を削除しました",
-          recentCleared: "履歴をすべて消去しました",
           author: "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
-          moreApps: "TaiOne のほかのアプリを見る ↗",
-          moreAppsLabel: "TaiOne のほかのアプリを見る（新しいタブで開きます）",
-          share: "このアプリを共有",
-          shareCopied: "リンクをコピーしました。",
-          shareFallback: "リンクをコピー：",
-          guideSteps: ["タップして**入力**または**マイク**で音声入力し、**「完了」**で最大表示します。","中央から**下にスワイプ**（または **F2**）で定型文を開き、消去後 **6 秒以内**に**元に戻す**できます。"],
           lang: 'ja',
           title: '大字ボード',
-          placeholderDesktop: `そのまま入力…（F2 で定型文）`,
+          placeholderDesktop: `そのまま入力…`,
           placeholderTouch: `タップして入力、下スワイプで定型文…`,
           done: '完了',
           clear: 'クリア',
           undo: '元に戻す',
+          phraseRemoved: "定型文を削除しました",
+          recentCleared: "履歴をすべて消去しました",
           common: 'よく使う',
           recent: '履歴',
           clearRecent: '全消去',
           close: '閉じる',
           add: '追加',
           addPlaceholder: 'よく使う言葉を追加…',
-          emptyCommon: 'まだ登録がありません。下から追加するか、「履歴」で ★ を押してください。',
+          emptyCommon: 'まだ登録がありません。上から追加するか、「履歴」で ★ を押してください。',
           emptyRecent: 'まだ履歴がありません。「クリア」を押すと自動で保存されます。',
           removeCommon: '削除',
           pinCommon: 'よく使うに追加',
@@ -1042,33 +764,25 @@ SOFTWARE.</pre></details>
           guide: "화면을 눌러 입력하거나 키보드로 받아쓰세요. 완료를 누르면 글자가 커집니다. 가운데에서 아래로 쓸어 문장을 고르세요. 지운 후 6초 안에 되돌릴 수 있습니다.",
           installApple: "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
           installAndroid: "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
-          download: "오프라인 백업 파일 저장",
+          download: "오프라인 HTML 다운로드",
           downloadError: "연결을 확인하고 다시 시도하세요.",
-          guideMore: "설치, 오프라인 백업 및 정보",
-          phraseRemoved: "문장을 삭제했습니다",
-          phraseLimit: "최대 30개에 도달해 가장 오래된 문장을 지웠습니다",
-          recentCleared: "최근 기록을 모두 지웠습니다",
           author: "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
-          moreApps: "TaiOne의 다른 앱 보기 ↗",
-          moreAppsLabel: "TaiOne의 다른 앱 보기(새 탭에서 열림)",
-          share: "이 앱 공유",
-          shareCopied: "링크를 복사했습니다.",
-          shareFallback: "링크 복사:",
-          guideSteps: ["탭하여 **입력**하거나 키보드 **마이크**로 말하고 **완료**로 크게 보여 주세요.","가운데서 **아래로 스와이프**(또는 **F2**)로 문장을 열고, 지운 뒤 **6초 이내**에 **되돌리기**할 수 있어요."],
           lang: 'ko',
           title: '큰 글씨 대화판',
-          placeholderDesktop: `바로 입력하세요… (F2 자주 쓰는 말)`,
+          placeholderDesktop: `바로 입력하세요…`,
           placeholderTouch: `눌러서 입력하거나 아래로 스와이프…`,
           done: '완료',
           clear: '지우기',
           undo: '되돌리기',
+          phraseRemoved: "문장을 삭제했습니다",
+          recentCleared: "최근 기록을 모두 지웠습니다",
           common: '자주 쓰는 말',
           recent: '최근',
           clearRecent: '비우기',
           close: '닫기',
           add: '추가',
           addPlaceholder: '자주 쓰는 문장 추가…',
-          emptyCommon: '등록된 문장이 없습니다. 아래에서 추가하거나 최근에서 ★를 눌러보세요.',
+          emptyCommon: '등록된 문장이 없습니다. 위에서 추가하거나 최근에서 ★를 눌러보세요.',
           emptyRecent: '최근 기록이 없습니다. 지우기를 누르면 자동으로 저장됩니다.',
           removeCommon: '삭제',
           pinCommon: '자주 쓰는 말에 추가',
@@ -1092,33 +806,25 @@ SOFTWARE.</pre></details>
           guide: "Toca para escribir o dictar con el teclado. Pulsa Listo para ampliar. Desliza hacia abajo para ver frases. Puedes deshacer el borrado durante 6 segundos.",
           installApple: "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
           installAndroid: "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
-          download: "Guardar copia sin conexión",
+          download: "Descargar HTML sin conexión",
           downloadError: "Vuelve a intentarlo con conexión.",
-          guideMore: "Instalación, copia sin conexión e info",
-          phraseRemoved: "Frase eliminada",
-          phraseLimit: "Límite de 30 frases; se quitó la más antigua",
-          recentCleared: "Historial vaciado",
           author: "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
-          moreApps: "Más aplicaciones de TaiOne ↗",
-          moreAppsLabel: "Más aplicaciones de TaiOne (se abre en una nueva pestaña)",
-          share: "Compartir esta app",
-          shareCopied: "Enlace copiado.",
-          shareFallback: "Copiar enlace:",
-          guideSteps: ["Toca para **escribir** o usar el **micrófono**; pulsa **Listo** para mostrar en grande.","**Desliza hacia abajo** (o pulsa **F2**) para frases; puedes **Deshacer** durante **6 s** tras borrar."],
           lang: 'es',
           title: 'Pizarra de Texto Grande',
-          placeholderDesktop: `Empieza a escribir… (F2 frases)`,
+          placeholderDesktop: `Empieza a escribir…`,
           placeholderTouch: `Toca para escribir o desliza hacia abajo…`,
           done: 'Listo',
           clear: 'Borrar',
           undo: 'Deshacer',
+          phraseRemoved: "Frase eliminada",
+          recentCleared: "Historial vaciado",
           common: 'Frecuentes',
           recent: 'Recientes',
           clearRecent: 'Vaciar',
           close: 'Cerrar',
           add: 'Añadir',
           addPlaceholder: 'Añadir frase frecuente…',
-          emptyCommon: 'Aún no hay frases frecuentes. Añade una abajo o toca ★ en Recientes.',
+          emptyCommon: 'Aún no hay frases frecuentes. Añade una arriba o toca ★ en Recientes.',
           emptyRecent: 'Aún no hay historial. Al pulsar Borrar se guardará aquí automáticamente.',
           removeCommon: 'Quitar frase',
           pinCommon: 'Añadir a Frecuentes',
@@ -1142,33 +848,25 @@ SOFTWARE.</pre></details>
           guide: "Toque para digitar ou ditar pelo teclado. Toque em Concluir para ampliar. Deslize para baixo para ver frases. Você tem 6 segundos para desfazer a limpeza.",
           installApple: "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
           installAndroid: "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
-          download: "Salvar cópia offline",
+          download: "Baixar HTML para uso offline",
           downloadError: "Tente novamente com conexão.",
-          guideMore: "Instalar, cópia offline e sobre",
-          phraseRemoved: "Frase removida",
-          phraseLimit: "Limite de 30 frases; a mais antiga foi removida",
-          recentCleared: "Mensagens recentes apagadas",
           author: "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
-          moreApps: "Mais apps de TaiOne ↗",
-          moreAppsLabel: "Mais apps de TaiOne (abre em uma nova aba)",
-          share: "Compartilhar este app",
-          shareCopied: "Link copiado.",
-          shareFallback: "Copiar link:",
-          guideSteps: ["Toque para **digitar** ou usar o **microfone**; toque em **Pronto** para ampliar.","**Deslize para baixo** (ou **F2**) para frases; **Desfazer** fica disponível por **6 s** após limpar."],
           lang: 'pt',
           title: 'Quadro de Texto Grande',
-          placeholderDesktop: `Comece a digitar… (F2 frases)`,
+          placeholderDesktop: `Comece a digitar…`,
           placeholderTouch: `Toque para digitar ou deslize para baixo…`,
           done: 'Pronto',
           clear: 'Limpar',
           undo: 'Desfazer',
+          phraseRemoved: "Frase removida",
+          recentCleared: "Mensagens recentes apagadas",
           common: 'Frequentes',
           recent: 'Recentes',
           clearRecent: 'Limpar tudo',
           close: 'Fechar',
           add: 'Adicionar',
           addPlaceholder: 'Adicionar frase frequente…',
-          emptyCommon: 'Nenhuma frase frequente ainda. Adicione abaixo ou toque em ★ em Recentes.',
+          emptyCommon: 'Nenhuma frase frequente ainda. Adicione acima ou toque em ★ em Recentes.',
           emptyRecent: 'Nenhum histórico ainda. Mensagens limpas são salvas aqui automaticamente.',
           removeCommon: 'Remover frase',
           pinCommon: 'Adicionar às Frequentes',
@@ -1192,33 +890,25 @@ SOFTWARE.</pre></details>
           guide: "Ketuk untuk mengetik atau mendikte lewat papan ketik. Ketuk Selesai untuk memperbesar. Usap ke bawah untuk memilih frasa. Penghapusan bisa dibatalkan dalam 6 detik.",
           installApple: "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
           installAndroid: "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
-          download: "Simpan cadangan offline",
+          download: "Unduh HTML untuk penggunaan offline",
           downloadError: "Coba lagi saat online.",
-          guideMore: "Pasang, cadangan offline & tentang",
-          phraseRemoved: "Kalimat dihapus",
-          phraseLimit: "Batas 30 kalimat tercapai; yang terlama dihapus",
-          recentCleared: "Riwayat terbaru dikosongkan",
           author: "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
-          moreApps: "Aplikasi lain oleh TaiOne ↗",
-          moreAppsLabel: "Aplikasi lain oleh TaiOne (dibuka di tab baru)",
-          share: "Bagikan aplikasi ini",
-          shareCopied: "Tautan disalin.",
-          shareFallback: "Salin tautan:",
-          guideSteps: ["Ketuk untuk **mengetik** atau pakai **mikrofon** keyboard; ketuk **Selesai** untuk layar penuh.","**Geser ke bawah** (atau **F2**) untuk frasa; **Urungkan** tersedia **6 detik** setelah menghapus."],
           lang: 'id',
           title: 'Papan Teks Besar',
-          placeholderDesktop: `Mulai mengetik… (F2 frasa)`,
+          placeholderDesktop: `Mulai mengetik…`,
           placeholderTouch: `Ketuk untuk mengetik, atau usap ke bawah…`,
           done: 'Selesai',
           clear: 'Hapus',
           undo: 'Urungkan',
+          phraseRemoved: "Kalimat dihapus",
+          recentCleared: "Riwayat terbaru dikosongkan",
           common: 'Sering',
           recent: 'Terbaru',
           clearRecent: 'Kosongkan',
           close: 'Tutup',
           add: 'Tambah',
           addPlaceholder: 'Tambah kalimat sering…',
-          emptyCommon: 'Belum ada kalimat tersimpan. Tambahkan di bawah atau ketuk ★ di Terbaru.',
+          emptyCommon: 'Belum ada kalimat tersimpan. Tambahkan di atas atau ketuk ★ di Terbaru.',
           emptyRecent: 'Belum ada riwayat. Teks yang dihapus akan otomatis tersimpan di sini.',
           removeCommon: 'Hapus kalimat',
           pinCommon: 'Simpan ke Sering',
@@ -1242,33 +932,25 @@ SOFTWARE.</pre></details>
           guide: "Chạm để gõ hoặc đọc chính tả bằng bàn phím. Chạm Xong để phóng to. Vuốt xuống để chọn câu. Bạn có thể hoàn tác trong 6 giây sau khi xóa.",
           installApple: "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
           installAndroid: "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
-          download: "Lưu bản sao ngoại tuyến",
+          download: "Tải tệp HTML dùng ngoại tuyến",
           downloadError: "Hãy thử lại khi có mạng.",
-          guideMore: "Cài đặt, bản sao ngoại tuyến & thông tin",
-          phraseRemoved: "Đã xóa câu thường dùng",
-          phraseLimit: "Đã đạt giới hạn 30 câu; câu cũ nhất đã bị xóa",
-          recentCleared: "Đã xóa lịch sử gần đây",
           author: "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
-          moreApps: "Xem thêm ứng dụng của TaiOne ↗",
-          moreAppsLabel: "Xem thêm ứng dụng của TaiOne (mở trong thẻ mới)",
-          share: "Chia sẻ ứng dụng này",
-          shareCopied: "Đã sao chép liên kết.",
-          shareFallback: "Sao chép liên kết:",
-          guideSteps: ["Chạm để **nhập** hoặc dùng **micrô** bàn phím; nhấn **Xong** để phóng to toàn màn hình.","**Vuốt xuống** từ giữa (hoặc **F2**) xem câu mẫu; nhấn **Hoàn tác** trong **6 giây** sau khi xóa."],
           lang: 'vi',
           title: 'Bảng Chữ Lớn',
-          placeholderDesktop: `Bắt đầu nhập… (F2 câu mẫu)`,
+          placeholderDesktop: `Bắt đầu nhập…`,
           placeholderTouch: `Chạm để nhập, hoặc vuốt xuống xem câu mẫu…`,
           done: 'Xong',
           clear: 'Xóa',
           undo: 'Hoàn tác',
+          phraseRemoved: "Đã xóa câu thường dùng",
+          recentCleared: "Đã xóa lịch sử gần đây",
           common: 'Thường dùng',
           recent: 'Gần đây',
           clearRecent: 'Xóa hết',
           close: 'Đóng',
           add: 'Thêm',
           addPlaceholder: 'Thêm câu thường dùng…',
-          emptyCommon: 'Chưa có câu thường dùng. Thêm ở dưới hoặc nhấn ★ trong mục Gần đây.',
+          emptyCommon: 'Chưa có câu thường dùng. Thêm ở trên hoặc nhấn ★ trong mục Gần đây.',
           emptyRecent: 'Chưa có lịch sử. Tin nhắn sau khi xóa sẽ tự động lưu tại đây.',
           removeCommon: 'Xóa câu',
           pinCommon: 'Lưu vào Thường dùng',
@@ -1292,33 +974,25 @@ SOFTWARE.</pre></details>
           guide: "Zum Tippen oder Diktieren antippen. Mit „Fertig“ den Text vergrößern. Für Sätze nach unten wischen. Löschen lässt sich 6 Sekunden lang rückgängig machen.",
           installApple: "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
           installAndroid: "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
-          download: "Offline-Sicherung speichern",
+          download: "HTML für die Offline-Nutzung laden",
           downloadError: "Online erneut versuchen.",
-          guideMore: "Installation, Offline-Kopie & Info",
-          phraseRemoved: "Satz entfernt",
-          phraseLimit: "Limit von 30 Sätzen erreicht; ältester entfernt",
-          recentCleared: "Verlauf geleert",
           author: "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
-          moreApps: "Weitere Apps von TaiOne ↗",
-          moreAppsLabel: "Weitere Apps von TaiOne (öffnet in einem neuen Tab)",
-          share: "Diese App teilen",
-          shareCopied: "Link kopiert.",
-          shareFallback: "Link kopieren:",
-          guideSteps: ["Zum **Schreiben** tippen oder **Mikrofon** nutzen; mit **Fertig** groß anzeigen.","Aus der Mitte **nach unten wischen** (oder **F2**) für Sätze; **6 Sek.** lang **Rückgängig** nach Löschen."],
           lang: 'de',
           title: 'Großschrift-Tafel',
-          placeholderDesktop: `Einfach lostippen… (F2 Sätze)`,
+          placeholderDesktop: `Einfach lostippen…`,
           placeholderTouch: `Zum Tippen berühren oder nach unten wischen…`,
           done: 'Fertig',
           clear: 'Löschen',
           undo: 'Rückgängig',
+          phraseRemoved: "Satz entfernt",
+          recentCleared: "Verlauf geleert",
           common: 'Häufig',
           recent: 'Zuletzt',
           clearRecent: 'Leeren',
           close: 'Schließen',
           add: 'Hinzufügen',
           addPlaceholder: 'Häufigen Satz hinzufügen…',
-          emptyCommon: 'Noch keine häufigen Sätze. Unten hinzufügen oder in Zuletzt ★ tippen.',
+          emptyCommon: 'Noch keine häufigen Sätze. Oben hinzufügen oder in Zuletzt ★ tippen.',
           emptyRecent: 'Noch kein Verlauf. Gelöschte Texte werden hier automatisch gespeichert.',
           removeCommon: 'Entfernen',
           pinCommon: 'Zu Häufig hinzufügen',
@@ -1342,33 +1016,25 @@ SOFTWARE.</pre></details>
           guide: "Touchez pour écrire ou dicter au clavier. Terminez pour agrandir le texte. Balayez vers le bas pour voir les phrases. Vous avez 6 secondes pour annuler l’effacement.",
           installApple: "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
           installAndroid: "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
-          download: "Enregistrer une copie hors ligne",
+          download: "Télécharger le fichier HTML hors ligne",
           downloadError: "Réessayez en ligne.",
-          guideMore: "Installation, copie hors ligne et à propos",
-          phraseRemoved: "Phrase supprimée",
-          phraseLimit: "Limite de 30 phrases atteinte ; la plus ancienne a été retirée",
-          recentCleared: "Historique vidé",
           author: "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
-          moreApps: "Autres applications de TaiOne ↗",
-          moreAppsLabel: "Autres applications de TaiOne (s’ouvre dans un nouvel onglet)",
-          share: "Partager cette appli",
-          shareCopied: "Lien copié.",
-          shareFallback: "Copier le lien :",
-          guideSteps: ["Touchez pour **écrire** ou dicter au **micro** ; touchez **Terminé** pour afficher en grand.","**Glissez vers le bas** (ou **F2**) pour les phrases ; **Annuler** reste actif **6 s** après effacement."],
           lang: 'fr',
           title: 'Tableau Grand Texte',
-          placeholderDesktop: `Commencez à écrire… (F2 phrases)`,
+          placeholderDesktop: `Commencez à écrire…`,
           placeholderTouch: `Touchez pour écrire ou glissez vers le bas…`,
           done: 'Terminé',
           clear: 'Effacer',
           undo: 'Annuler',
+          phraseRemoved: "Phrase supprimée",
+          recentCleared: "Historique vidé",
           common: 'Fréquentes',
           recent: 'Récentes',
           clearRecent: 'Tout vider',
           close: 'Fermer',
           add: 'Ajouter',
           addPlaceholder: 'Ajouter une phrase fréquente…',
-          emptyCommon: 'Aucune phrase fréquente. Ajoutez-en une ci-dessous ou touchez ★ dans Récentes.',
+          emptyCommon: 'Aucune phrase fréquente. Ajoutez-en une ci-dessus ou touchez ★ dans Récentes.',
           emptyRecent: 'Aucun historique. Les textes effacés sont enregistrés ici automatiquement.',
           removeCommon: 'Supprimer',
           pinCommon: 'Ajouter aux Fréquentes',
@@ -1392,33 +1058,25 @@ SOFTWARE.</pre></details>
           guide: "Tocca per scrivere o dettare con la tastiera. Tocca Fine per ingrandire. Scorri verso il basso per le frasi. Puoi annullare la cancellazione entro 6 secondi.",
           installApple: "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
           installAndroid: "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
-          download: "Salva copia offline",
+          download: "Scarica HTML per l’uso offline",
           downloadError: "Riprova quando sei online.",
-          guideMore: "Installazione, copia offline e info",
-          phraseRemoved: "Frase rimossa",
-          phraseLimit: "Limite di 30 frasi raggiunto; rimossa la più vecchia",
-          recentCleared: "Cronologia svuotata",
           author: "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
-          moreApps: "Altre app di TaiOne ↗",
-          moreAppsLabel: "Altre app di TaiOne (si apre in una nuova scheda)",
-          share: "Condividi questa app",
-          shareCopied: "Link copiato.",
-          shareFallback: "Copia link:",
-          guideSteps: ["Tocca per **scrivere** o usa il **microfono**; tocca **Fatto** per ingrandire a schermo intero.","**Scorri verso il basso** (o **F2**) per le frasi; **Annulla** resta per **6 s** dopo Cancella."],
           lang: 'it',
           title: 'Lavagna Testo Grande',
-          placeholderDesktop: `Inizia a scrivere… (F2 frasi)`,
+          placeholderDesktop: `Inizia a scrivere…`,
           placeholderTouch: `Tocca per scrivere o scorri verso il basso…`,
           done: 'Fatto',
           clear: 'Cancella',
           undo: 'Annulla',
+          phraseRemoved: "Frase rimossa",
+          recentCleared: "Cronologia svuotata",
           common: 'Frequenti',
           recent: 'Recenti',
           clearRecent: 'Svuota',
           close: 'Chiudi',
           add: 'Aggiungi',
           addPlaceholder: 'Aggiungi frase frequente…',
-          emptyCommon: 'Nessuna frase frequente. Aggiungila sotto o tocca ★ in Recenti.',
+          emptyCommon: 'Nessuna frase frequente. Aggiungila sopra o tocca ★ in Recenti.',
           emptyRecent: 'Nessuna cronologia. I testi cancellati vengono salvati qui automaticamente.',
           removeCommon: 'Rimuovi',
           pinCommon: 'Aggiungi ai Frequenti',
@@ -1442,33 +1100,25 @@ SOFTWARE.</pre></details>
           guide: "Yazmak veya klavyeyle dikte etmek için dokunun. Bitti ile büyütün. İfadeler için aşağı kaydırın. Silmeyi 6 saniye içinde geri alabilirsiniz.",
           installApple: "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
           installAndroid: "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
-          download: "Çevrimdışı yedek kaydet",
+          download: "Çevrimdışı HTML dosyasını indir",
           downloadError: "Çevrimiçiyken tekrar deneyin.",
-          guideMore: "Kurulum, çevrimdışı yedek ve hakkında",
-          phraseRemoved: "Cümle kaldırıldı",
-          phraseLimit: "30 cümle sınırına ulaşıldı; en eski kaldırıldı",
-          recentCleared: "Son mesajlar temizlendi",
           author: "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
-          moreApps: "TaiOne’ın diğer uygulamaları ↗",
-          moreAppsLabel: "TaiOne’ın diğer uygulamaları (yeni sekmede açılır)",
-          share: "Bu uygulamayı paylaş",
-          shareCopied: "Bağlantı kopyalandı.",
-          shareFallback: "Bağlantıyı kopyala:",
-          guideSteps: ["**Yazmak** için dokunun veya **mikrofonu** kullanın; büyütmek için **Bitti**’ye dokunun.","Cümleler için **aşağı kaydırın** (veya **F2**); **Temizle** sonrası **6 sn** içinde **Geri Al**."],
           lang: 'tr',
           title: 'Büyük Yazı Panosu',
-          placeholderDesktop: `Yazmaya başlayın… (F2 cümleler)`,
+          placeholderDesktop: `Yazmaya başlayın…`,
           placeholderTouch: `Yazmak için dokunun veya aşağı kaydırın…`,
           done: 'Bitti',
           clear: 'Temizle',
           undo: 'Geri Al',
+          phraseRemoved: "Cümle kaldırıldı",
+          recentCleared: "Son mesajlar temizlendi",
           common: 'Sık Kullanılan',
           recent: 'Son',
           clearRecent: 'Tümünü Sil',
           close: 'Kapat',
           add: 'Ekle',
           addPlaceholder: 'Sık kullanılan cümle ekle…',
-          emptyCommon: 'Henüz kayıtlı cümle yok. Aşağıdan ekleyin veya Son kısmında ★ simgesine dokunun.',
+          emptyCommon: 'Henüz kayıtlı cümle yok. Yukarıdan ekleyin veya Son kısmında ★ simgesine dokunun.',
           emptyRecent: 'Henüz geçmiş yok. Temizlenen metinler buraya otomatik kaydedilir.',
           removeCommon: 'Kaldır',
           pinCommon: 'Sık Kullanılanlara Ekle',
@@ -1492,33 +1142,25 @@ SOFTWARE.</pre></details>
           guide: "Коснитесь экрана, чтобы ввести или надиктовать текст с клавиатуры. Нажмите «Готово» для показа. Смахните вниз для выбора фразы. Удаление можно отменить в течение 6 секунд.",
           installApple: "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
           installAndroid: "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
-          download: "Сохранить офлайн-копию",
+          download: "Скачать HTML для работы офлайн",
           downloadError: "Повторите попытку при подключении к сети.",
-          guideMore: "Установка, офлайн-копия и о программе",
-          phraseRemoved: "Фраза удалена",
-          phraseLimit: "Достигнут лимит 30 фраз; самая старая удалена",
-          recentCleared: "История очищена",
           author: "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
-          moreApps: "Другие приложения TaiOne ↗",
-          moreAppsLabel: "Другие приложения TaiOne (откроется в новой вкладке)",
-          share: "Поделиться приложением",
-          shareCopied: "Ссылка скопирована.",
-          shareFallback: "Скопируйте ссылку:",
-          guideSteps: ["Нажмите, чтобы **печатать** или диктовать в **микрофон**; нажмите **Готово** для показа.","**Смахните вниз** (или **F2**) для фраз; **Вернуть** доступно **6 сек.** после очистки."],
           lang: 'ru',
           title: 'Доска Крупного Текста',
-          placeholderDesktop: `Начните печатать… (F2 фразы)`,
+          placeholderDesktop: `Начните печатать…`,
           placeholderTouch: `Нажмите для ввода или потяните вниз…`,
           done: 'Готово',
           clear: 'Очистить',
           undo: 'Вернуть',
+          phraseRemoved: "Фраза удалена",
+          recentCleared: "История очищена",
           common: 'Частые',
           recent: 'Недавние',
           clearRecent: 'Очистить всё',
           close: 'Закрыть',
           add: 'Добавить',
           addPlaceholder: 'Добавить частую фразу…',
-          emptyCommon: 'Пока нет частых фраз. Добавьте ниже или нажмите ★ в Недавних.',
+          emptyCommon: 'Пока нет частых фраз. Добавьте выше или нажмите ★ в Недавних.',
           emptyRecent: 'История пока пуста. Очищенные сообщения сохраняются здесь автоматически.',
           removeCommon: 'Удалить',
           pinCommon: 'Добавить в Частые',
@@ -1542,34 +1184,26 @@ SOFTWARE.</pre></details>
           guide: "اضغط للكتابة أو الإملاء بلوحة المفاتيح. اضغط على «تم» للتكبير. اسحب لأسفل لاختيار عبارة. يمكنك التراجع خلال 6 ثوانٍ من المسح.",
           installApple: "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
           installAndroid: "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
-          download: "حفظ نسخة للعمل دون اتصال",
+          download: "تنزيل ملف HTML للعمل دون اتصال",
           downloadError: "أعد المحاولة عند الاتصال.",
-          guideMore: "التثبيت والنسخة دون اتصال وحول التطبيق",
-          phraseRemoved: "تمت إزالة العبارة",
-          phraseLimit: "تم بلوغ الحد الأقصى 30 عبارة؛ أُزيلت الأقدم",
-          recentCleared: "تم مسح الرسائل الأخيرة",
           author: "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
-          moreApps: "تطبيقات TaiOne الأخرى ↗",
-          moreAppsLabel: "تطبيقات TaiOne الأخرى (يفتح في علامة تبويب جديدة)",
-          share: "مشاركة هذا التطبيق",
-          shareCopied: "تم نسخ الرابط.",
-          shareFallback: "انسخ الرابط:",
-          guideSteps: ["المس **للكتابة** أو استخدم **ميكروفون** لوحة المفاتيح؛ اضغط **تم** للعرض الكبير.","**اسحب للأسفل** (أو **F2**) للعبارات؛ يمكن **التراجع** خلال **6 ثوانٍ** بعد المسح."],
           lang: 'ar',
           dir: 'rtl',
           title: 'لوحة النص الكبير',
-          placeholderDesktop: `ابدأ الكتابة… (F2 للعبارات)`,
+          placeholderDesktop: `ابدأ الكتابة…`,
           placeholderTouch: `اضغط للكتابة أو اسحب للأسفل للعبارات…`,
           done: 'تم',
           clear: 'مسح',
           undo: 'تراجع',
+          phraseRemoved: "تمت إزالة العبارة",
+          recentCleared: "تم مسح الرسائل الأخيرة",
           common: 'الشائعة',
           recent: 'الأخيرة',
           clearRecent: 'مسح الكل',
           close: 'إغلاق',
           add: 'إضافة',
           addPlaceholder: 'أضف عبارة شائعة…',
-          emptyCommon: 'لا توجد عبارات شائعة بعد. أضف واحدة أدناه أو اضغط ★ في الأخيرة.',
+          emptyCommon: 'لا توجد عبارات شائعة بعد. أضف واحدة أعلاه أو اضغط ★ في الأخيرة.',
           emptyRecent: 'لا يوجد سجل بعد. يتم حفظ النصوص الممسوحة هنا تلقائياً.',
           removeCommon: 'حذف',
           pinCommon: 'إضافة إلى الشائعة',
@@ -1593,33 +1227,25 @@ SOFTWARE.</pre></details>
           guide: "लिखने या कीबोर्ड से बोलकर टाइप करने के लिए टैप करें। पूरा होने पर टेक्स्ट बड़ा करें। वाक्यों के लिए नीचे स्वाइप करें। मिटाने के 6 सेकंड के अंदर वापस ला सकते हैं।",
           installApple: "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
           installAndroid: "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
-          download: "ऑफ़लाइन बैकअप सहेजें",
+          download: "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
           downloadError: "ऑनलाइन होने पर फिर कोशिश करें।",
-          guideMore: "इंस्टॉल, ऑफ़लाइन बैकअप और जानकारी",
-          phraseRemoved: "वाक्य हटाया गया",
-          phraseLimit: "30 वाक्यों की सीमा पूरी; सबसे पुराना हटाया गया",
-          recentCleared: "हाल के संदेश साफ़ किए गए",
           author: "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
-          moreApps: "TaiOne के अन्य ऐप देखें ↗",
-          moreAppsLabel: "TaiOne के अन्य ऐप देखें (नए टैब में खुलेगा)",
-          share: "यह ऐप साझा करें",
-          shareCopied: "लिंक कॉपी हो गया।",
-          shareFallback: "लिंक कॉपी करें:",
-          guideSteps: ["**लिखने** के लिए टैप करें या कीबोर्ड **माइक्रोफ़ोन** चलाएँ; बड़े अक्षरों के लिए **हो गया** दबाएँ।","वाक्यों के लिए **नीचे स्वाइप** (या **F2**) करें; **साफ़ करें** के बाद **6 सेकंड** तक **वापस लाएँ** मिलता है।"],
           lang: 'hi',
           title: 'बड़ा टेक्स्ट बोर्ड',
-          placeholderDesktop: `लिखना शुरू करें… (F2 वाक्य)`,
+          placeholderDesktop: `लिखना शुरू करें…`,
           placeholderTouch: `लिखने के लिए टैप करें, या नीचे स्वाइप करें…`,
           done: 'हो गया',
           clear: 'साफ़ करें',
           undo: 'वापस लाएँ',
+          phraseRemoved: "वाक्य हटाया गया",
+          recentCleared: "हाल के संदेश साफ़ किए गए",
           common: 'अक्सर',
           recent: 'हाल के',
           clearRecent: 'सब साफ़ करें',
           close: 'बंद करें',
           add: 'जोड़ें',
           addPlaceholder: 'अक्सर बोला जाने वाला वाक्य जोड़ें…',
-          emptyCommon: 'अभी कोई वाक्य नहीं है। नीचे जोड़ें या हाल के में ★ दबाएँ।',
+          emptyCommon: 'अभी कोई वाक्य नहीं है। ऊपर जोड़ें या हाल के में ★ दबाएँ।',
           emptyRecent: 'अभी कोई इतिहास नहीं है। साफ़ किए गए संदेश यहाँ अपने आप सहेजे जाते हैं।',
           removeCommon: 'हटाएँ',
           pinCommon: 'अक्सर में जोड़ें',
@@ -1643,33 +1269,25 @@ SOFTWARE.</pre></details>
           guide: "แตะเพื่อพิมพ์หรือพูดผ่านแป้นพิมพ์ แตะเสร็จเพื่อขยายข้อความ ปัดลงเพื่อเลือกวลี ย้อนกลับได้ภายใน 6 วินาทีหลังลบ",
           installApple: "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
           installAndroid: "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
-          download: "บันทึกไฟล์สำรองออฟไลน์",
+          download: "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
           downloadError: "ลองอีกครั้งเมื่อออนไลน์",
-          guideMore: "ติดตั้ง ไฟล์สำรองออฟไลน์ และเกี่ยวกับ",
-          phraseRemoved: "ลบประโยคแล้ว",
-          phraseLimit: "ครบ 30 ประโยคแล้ว ลบอันเก่าสุดออก",
-          recentCleared: "ล้างประวัติล่าสุดแล้ว",
           author: "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
-          moreApps: "ดูแอปอื่น ๆ ของ TaiOne ↗",
-          moreAppsLabel: "ดูแอปอื่น ๆ ของ TaiOne (เปิดในแท็บใหม่)",
-          share: "แชร์แอปนี้",
-          shareCopied: "คัดลอกลิงก์แล้ว",
-          shareFallback: "คัดลอกลิงก์:",
-          guideSteps: ["แตะเพื่อ**พิมพ์**หรือใช้**ไมโครโฟน**บนแป้นพิมพ์ แตะ **เสร็จ** เพื่อขยายเต็มจอ","**ปัดลง**จากกลางจอ (หรือ **F2**) ดูประโยคที่ใช้บ่อย หลัง**ล้าง**กด**เลิกทำ**ได้ใน **6 วินาที**"],
           lang: 'th',
           title: 'กระดานอักษรใหญ่',
-          placeholderDesktop: `เริ่มพิมพ์ได้เลย… (F2 ประโยค)`,
+          placeholderDesktop: `เริ่มพิมพ์ได้เลย…`,
           placeholderTouch: `แตะเพื่อพิมพ์ หรือปัดลงเพื่อดูประโยคที่ใช้บ่อย…`,
           done: 'เสร็จ',
           clear: 'ล้าง',
           undo: 'เลิกทำ',
+          phraseRemoved: "ลบประโยคแล้ว",
+          recentCleared: "ล้างประวัติล่าสุดแล้ว",
           common: 'ใช้บ่อย',
           recent: 'ล่าสุด',
           clearRecent: 'ล้างทั้งหมด',
           close: 'ปิด',
           add: 'เพิ่ม',
           addPlaceholder: 'เพิ่มประโยคที่ใช้บ่อย…',
-          emptyCommon: 'ยังไม่มีประโยคที่ใช้บ่อย เพิ่มด้านล่างหรือแตะ ★ ในหน้าล่าสุด',
+          emptyCommon: 'ยังไม่มีประโยคที่ใช้บ่อย เพิ่มด้านบนหรือแตะ ★ ในหน้าล่าสุด',
           emptyRecent: 'ยังไม่มีประวัติ ข้อความที่ล้างจะถูกบันทึกไว้ที่นี่อัตโนมัติ',
           removeCommon: 'ลบ',
           pinCommon: 'เพิ่มในใช้บ่อย',
@@ -1747,70 +1365,59 @@ SOFTWARE.</pre></details>
       const addCommonInput = document.getElementById('addCommonInput');
       const btnAddCommon = document.getElementById('btnAddCommon');
       const phraseList = document.getElementById('phraseList');
-      const sheetToast = document.getElementById('sheetToast');
-      const sheetToastText = document.getElementById('sheetToastText');
-      const sheetToastUndo = document.getElementById('sheetToastUndo');
 
-      let sheetToastTimer = null;
-      let sheetUndoAction = null;
-      let confirmClearRecentTimer = null;
-      let confirmingClearRecent = false;
-      let wakeLock = null;
-
+      const sheetToast = byId('sheetToast');
+      const sheetToastUndo = byId('sheetToastUndo');
+      let sheetToastTimer, sheetUndoAction;
       function hideSheetToast() {
         clearTimeout(sheetToastTimer);
         sheetUndoAction = null;
-        if (sheetToast) sheetToast.hidden = true;
-        if (sheetToastUndo) sheetToastUndo.hidden = true;
+        sheetToast.hidden = true;
       }
 
-      function showSheetToast(message, undoAction = null, duration = 5000) {
-        if (!sheetToast || !sheetToastText) return;
-        clearTimeout(sheetToastTimer);
+      function showSheetToast(message, undoAction) {
+        hideSheetToast();
         sheetUndoAction = undoAction;
-        sheetToastText.textContent = message;
-        if (sheetToastUndo) {
-          sheetToastUndo.textContent = t.undo;
-          sheetToastUndo.hidden = !undoAction;
-        }
+        byId('sheetToastText').textContent = message;
+        sheetToastUndo.textContent = t.undo;
         sheetToast.hidden = false;
-        sheetToastTimer = setTimeout(hideSheetToast, duration);
+        sheetToastTimer = setTimeout(hideSheetToast, 5000);
       }
 
-      if (sheetToastUndo) {
-        sheetToastUndo.addEventListener('click', () => {
-          const action = sheetUndoAction;
-          hideSheetToast();
-          if (typeof action === 'function') action();
-        });
+      sheetToastUndo.addEventListener('click', () => {
+        const action = sheetUndoAction;
+        hideSheetToast();
+        action?.();
+      });
+
+      let wakeLock = null;
+      let requestingWakeLock = false;
+      function presenting() {
+        return document.body.classList.contains('presenting') && document.visibilityState === 'visible';
       }
 
-      function resetClearRecentConfirm() {
-        clearTimeout(confirmClearRecentTimer);
-        confirmingClearRecent = false;
-        btnClearRecent.classList.remove('danger');
-        btnClearRecent.textContent = t.clearRecent;
-      }
-
-      async function syncWakeLock(active) {
-        if (!('wakeLock' in navigator) || !navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') return;
-        if (active && document.visibilityState === 'visible') {
-          if (wakeLock && !wakeLock.released) return;
-          try {
-            wakeLock = await navigator.wakeLock.request('screen');
-            wakeLock.addEventListener('release', () => { wakeLock = null; });
-          } catch {}
-        } else if (wakeLock) {
+      async function syncWakeLock() {
+        if (!navigator.wakeLock) return;
+        if (!presenting()) {
           const current = wakeLock;
           wakeLock = null;
-          try { await current.release(); } catch {}
+          if (current) try { await current.release(); } catch {}
+          return;
+        }
+        if (requestingWakeLock || (wakeLock && !wakeLock.released)) return;
+        requestingWakeLock = true;
+        try {
+          const lock = await navigator.wakeLock.request('screen');
+          if (!presenting()) await lock.release();
+          else wakeLock = lock;
+        } catch {
+          // Unsupported or refused. The board still works without a wake lock.
+        } finally {
+          requestingWakeLock = false;
         }
       }
 
-      document.addEventListener('visibilitychange', () => {
-        const presenting = document.body.classList.contains('presenting');
-        syncWakeLock(presenting && document.visibilityState === 'visible');
-      });
+      document.addEventListener('visibilitychange', syncWakeLock);
 
       const isTouch =
         /iPad|iPhone|iPod|Android/.test(navigator.userAgent) ||
@@ -1844,12 +1451,6 @@ SOFTWARE.</pre></details>
         } catch {
           return [...fallback];
         }
-      }
-
-      const rawSchema = stored(STORAGE_KEYS.schema);
-      const savedSchema = rawSchema !== null && /^\d+$/.test(rawSchema) ? Number(rawSchema) : 0;
-      if (savedSchema < SCHEMA_VERSION) {
-        remember(STORAGE_KEYS.schema, String(SCHEMA_VERSION));
       }
 
       // Serialize only phrase operations. Never merge an old tab's entire snapshot.
@@ -1922,7 +1523,6 @@ SOFTWARE.</pre></details>
         }
         forgetUndo();
         hideSheetToast();
-        resetClearRecentConfirm();
         if (sheet.classList.contains('open')) renderSheet();
       }
 
@@ -1953,7 +1553,6 @@ SOFTWARE.</pre></details>
         updateList(STORAGE_KEYS.common, list => {
           const index = list.indexOf(cleaned);
           if (!remove) {
-            if (index < 0 && list.length >= 30) showSheetToast(t.phraseLimit, null, 3400);
             return prependPhrase(list, cleaned, 30);
           }
           // The button represents a specific intent even if another tab already removed it.
@@ -1963,14 +1562,11 @@ SOFTWARE.</pre></details>
             showSheetToast(t.phraseRemoved, () => {
               updateList(STORAGE_KEYS.common, latest => {
                 if (!valid() || latest.includes(cleaned)) return;
-                if (latest.length >= 30) {
-                  showSheetToast(t.phraseLimit, null, 3400);
-                  return;
-                }
+                if (latest.length >= 30) return;
                 latest.splice(index, 0, cleaned);
                 return latest;
               });
-            }, 5000);
+            });
           }
           return list.filter(item => item !== cleaned);
         }, onSaved);
@@ -1985,9 +1581,8 @@ SOFTWARE.</pre></details>
         btnDone.style.display = showDone ? 'inline-flex' : 'none';
         btnClear.style.display = showClear ? 'inline-flex' : 'none';
 
-        const isPresenting = hasText && !isEditing && !guide.open;
-        document.body.classList.toggle('presenting', isPresenting);
-        syncWakeLock(isPresenting);
+        document.body.classList.toggle('presenting', hasText && !isEditing && !guide.open);
+        syncWakeLock();
         const anyVisible = showDone || showClear || !undo.hidden;
         toolbarDock.classList.toggle('hidden', !anyVisible);
 
@@ -2045,37 +1640,16 @@ SOFTWARE.</pre></details>
         const safeH = Math.max(1, availH - 18);
         const minSize = isPlaceholder ? 16 : 24;
         const maxSize = Math.min(Math.floor(safeH * 0.88), 380);
-        // The probe has natural height. Its layout box includes every wrapped
-        // line even if WebKit reports zero or a stale scroll extent.
-        const lines = document.createRange();
-        lines.selectNodeContents(measurer);
-        function measure(size) {
-          measurer.style.fontSize = size + 'px';
-          const box = measurer.getBoundingClientRect();
-          const scroll = measurer.scrollHeight;
-          const natural = box.height || measurer.offsetHeight;
-          // Font descenders can extend slightly past the last line box.
-          const plausible = scroll >= natural - 1 && scroll <= natural + size * 0.2;
-          const height = !natural || plausible ? scroll :
-            Math.ceil(Math.max(natural, lines.getBoundingClientRect().bottom - box.top));
-          // A centered over-wide glyph may extend to both sides. Check its
-          // text bounds when the scroll width is inconsistent with the box.
-          const width = measurer.scrollWidth;
-          // Allow the original one-pixel rounding margin inside 4px of padding.
-          const fitsWidth = Math.abs(width - availW) <= 1 ||
-            lines.getBoundingClientRect().width <= availW - 3;
-          return {height, fitsWidth};
-        }
         let low = minSize;
         let high = Math.max(minSize, maxSize);
         let best = minSize;
 
         while (low <= high) {
           const mid = Math.floor((low + high) / 2);
-          const {height, fitsWidth} = measure(mid);
+          measurer.style.fontSize = mid + 'px';
           // A centered line can overflow into the padding without increasing scrollWidth.
           const fitsLabel = !version || version.getBoundingClientRect().width <= board.clientWidth - 10;
-          if (fitsLabel && height > 0 && height <= safeH && fitsWidth) {
+          if (fitsLabel && measurer.scrollHeight <= safeH && measurer.scrollWidth <= availW + 1) {
             best = mid;
             low = mid + 1;
           } else {
@@ -2084,7 +1658,9 @@ SOFTWARE.</pre></details>
         }
 
         board.style.fontSize = best + 'px';
-        const targetHeight = Math.min(availH, Math.max(measure(best).height + 8, best * 1.24));
+        measurer.style.fontSize = best + 'px';
+
+        const targetHeight = Math.min(availH, Math.max(measurer.scrollHeight + 8, best * 1.24));
         board.style.height = targetHeight + 'px';
 
         // 若 textarea 實際換行高度仍略超出一點，再微調縮小避免底部截字
@@ -2222,7 +1798,7 @@ SOFTWARE.</pre></details>
             actionBtn.textContent = pinned ? '★' : '☆';
             actionBtn.title = pinned ? t.unpinCommon : t.pinCommon;
             actionBtn.classList.toggle('pinned', pinned);
-            actionBtn.addEventListener('click', () => toggleCommonPhrase(item, pinned));
+            actionBtn.addEventListener('click', () => toggleCommonPhrase(item, pinned, pinned));
           }
 
           actionBtn.setAttribute('aria-label', actionBtn.title);
@@ -2245,7 +1821,6 @@ SOFTWARE.</pre></details>
       }
 
       function closeSheet() {
-        resetClearRecentConfirm();
         hideSheetToast();
         sheet.classList.remove('open');
         sheet.inert = true;
@@ -2456,29 +2031,19 @@ SOFTWARE.</pre></details>
       });
 
       tabCommon.addEventListener('click', () => {
-        resetClearRecentConfirm();
         activeTab = 'common';
         renderSheet();
       });
 
       tabRecent.addEventListener('click', () => {
-        resetClearRecentConfirm();
         activeTab = 'recent';
         renderSheet();
       });
 
       btnClearRecent.addEventListener('click', () => {
         if (privateMode || !recentList.length) return;
-        if (!confirmingClearRecent) {
-          confirmingClearRecent = true;
-          btnClearRecent.classList.add('danger');
-          btnClearRecent.textContent = t.confirmClear;
-          clearTimeout(confirmClearRecentTimer);
-          confirmClearRecentTimer = setTimeout(resetClearRecentConfirm, 3500);
-          return;
-        }
         const confirmed = [...recentList];
-        resetClearRecentConfirm();
+        if (!confirm(t.confirmClear)) return;
         updateList(STORAGE_KEYS.recent, latest => {
           const backup = latest.filter(item => confirmed.includes(item));
           if (!backup.length) return;
@@ -2486,7 +2051,7 @@ SOFTWARE.</pre></details>
           showSheetToast(t.recentCleared, () => {
             updateList(STORAGE_KEYS.recent, current =>
               valid() ? [...new Set([...current, ...backup])].slice(0, 20) : null);
-          }, 5000);
+          });
           return latest.filter(item => !confirmed.includes(item));
         });
       });
@@ -2508,13 +2073,6 @@ SOFTWARE.</pre></details>
         if (e.key === 'F2' && !sheet.classList.contains('open')) {
           e.preventDefault();
           openSheet();
-        } else if (e.key === '?' && !sheet.classList.contains('open') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-          const active = document.activeElement;
-          const typing = active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.isContentEditable);
-          if (!typing) {
-            e.preventDefault();
-            byId('appHelp').click();
-          }
         } else if (e.key === 'Escape' && !e.repeat) {
           if (sheet.classList.contains('open')) closeSheet();
           else if (e.target === board) clearBoard();
@@ -2573,24 +2131,6 @@ SOFTWARE.</pre></details>
         applyLanguage(select.value || automatic());
       };
 
-      const SHARE_URL = 'https://peterkuo.github.io/big-text-board/';
-      function renderGuideSteps(container, steps) {
-        if (!container || !Array.isArray(steps)) return;
-        container.replaceChildren(...steps.map(line => {
-          const p = document.createElement('p');
-          line.split(/(\*\*[^*]+\*\*)/).forEach(part => {
-            if (part.startsWith('**') && part.endsWith('**')) {
-              const strong = document.createElement('strong');
-              strong.textContent = part.slice(2, -2);
-              p.append(strong);
-            } else if (part) {
-              p.append(part);
-            }
-          });
-          return p;
-        }));
-      }
-
       function applyLanguage(next) {
         if (stored(STORAGE_KEYS.common) === null &&
             JSON.stringify(commonList) === JSON.stringify(t.defaultCommon)) {
@@ -2613,60 +2153,14 @@ SOFTWARE.</pre></details>
         for (const [id, label] of Object.entries({
           btnDone:t.done, btnClear:t.clear, undo:t.undo, tabCommon:t.common, tabRecent:t.recent,
           btnClearRecent:t.clearRecent, btnCloseSheet:t.close, btnAddCommon:t.add, phrases:isTouch ? phrases : phrases+' · F2',
-          shareApp:t.share, languageLabel:t.language, privacyLabel:t.privateLabel, privacyInfo:t.privacyInfo,
-          guideMoreSummary:t.guideMore, sheetToastUndo:t.undo,
-          apple:'iPhone / iPad · '+t.installApple, android:'Android · '+t.installAndroid,
-          author:t.author, download:isTouch ? t.download : t.download+' · Ctrl+S / ⌘S', moreApps:t.moreApps
+          languageLabel:t.language, privacyLabel:t.privateLabel, privacyInfo:t.privacyInfo,
+          instructions:t.guide, apple:'iPhone / iPad · '+t.installApple, android:'Android · '+t.installAndroid,
+          author:t.author, download:t.download+' · Ctrl+S / ⌘S'
         })) if (byId(id)) byId(id).textContent = label;
-        resetClearRecentConfirm();
-        renderGuideSteps(byId('instructions'), t.guideSteps);
-        if (byId('shareStatus')) byId('shareStatus').textContent = '';
-        if (byId('moreApps')) byId('moreApps').setAttribute('aria-label', t.moreAppsLabel);
         syncToolbar();
         fitText();
       }
-      let shareToastTimer;
-      function showShareToast(msg) {
-        const toast = byId('shareToast');
-        if (!toast) return;
-        clearTimeout(shareToastTimer);
-        toast.textContent = msg;
-        toast.classList.add('show');
-        shareToastTimer = setTimeout(() => {
-          toast.classList.remove('show');
-        }, 1800);
-      }
-      if (byId('shareApp')) {
-        byId('shareApp').onclick = async () => {
-          const status = byId('shareStatus');
-          status.textContent = '';
-          try {
-            if (typeof navigator.share === 'function') {
-              await navigator.share({ title: homeNames[code], url: SHARE_URL });
-              return;
-            }
-          } catch (err) {
-            if (err && err.name === 'AbortError') return;
-          }
-          try {
-            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-              await navigator.clipboard.writeText(SHARE_URL);
-              showShareToast(t.shareCopied);
-              return;
-            }
-          } catch {}
-          const urlSpan = document.createElement('bdi');
-          urlSpan.dir = 'ltr';
-          urlSpan.className = 'share-url-copy';
-          urlSpan.textContent = SHARE_URL;
-          status.replaceChildren(t.shareFallback + ' ', urlSpan);
-        };
-      }
       guide.addEventListener('close', () => {
-        clearTimeout(shareToastTimer);
-        const toast = byId('shareToast');
-        if (toast) toast.classList.remove('show');
-        if (byId('shareStatus')) byId('shareStatus').textContent = '';
         syncToolbar();
         fitText();
       });
@@ -2715,19 +2209,8 @@ SOFTWARE.</pre></details>
     return labels[code] || labels[code.split('-')[0]] ||
       (/^zh/i.test(code) ? labels[/Hans|CN/i.test(code) ? 'zh-CN' : 'zh-TW'] : labels.en);
   }
-  const launchParams = new URLSearchParams(location.search);
-  const fromWebApps = Boolean(window.__fromWebApps) || launchParams.get('from') === 'webApps';
-  if (fromWebApps) {
-    window.__fromWebApps = true;
-    if (launchParams.get('from') === 'webApps' || launchParams.has('__launch')) {
-      const cleanUrl = new URL(location.href);
-      if (cleanUrl.searchParams.get('from') === 'webApps') cleanUrl.searchParams.delete('from');
-      cleanUrl.searchParams.delete('__launch');
-      try { history.replaceState(history.state, '', cleanUrl.href); } catch {}
-    }
-  }
-  const installedMode = !fromWebApps && (navigator.standalone === true ||
-  (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches));
+  const installedMode = navigator.standalone === true ||
+  (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches);
   let message;
   function render() {
     const t = text();

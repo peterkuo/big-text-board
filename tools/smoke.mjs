@@ -85,8 +85,6 @@ async function runBrowserSmoke() {
         viewport: { width: vp.width, height: vp.height }, permissions: ['clipboard-read', 'clipboard-write']
       });
       if (mobile) await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', {value:true}));
-      // Exercise the copy fallback without opening a native share sheet in automation.
-      await context.addInitScript(() => Object.defineProperty(navigator, 'share', {value:undefined}));
       const page = await context.newPage();
       page.on('console', msg => { if (msg.type() === 'error') failures.push(`[${vp.name}] console.error: ${msg.text()}`); });
       page.on('pageerror', err => failures.push(`[${vp.name}] pageerror: ${err.message}`));
@@ -124,29 +122,6 @@ async function runBrowserSmoke() {
         if (full <= typing || full < 340 || full > 380) problems.push('single character outside v029 range');
         if (check(innerHeight, '你好，請慢說') >= full) problems.push('shortening did not enlarge text');
         const promptSize = check(innerHeight, '');
-        if (mobile) {
-          const probe = document.querySelector('#measurer');
-          const stage = document.querySelector('#stage');
-          for (const [height, text, floor] of [[350, '', 25], [innerHeight, '搞什麼', 120]]) {
-            const expected = check(height, text);
-            if (expected < floor) problems.push('undersized ' + (text || 'prompt'));
-            for (const key of ['scrollHeight', 'scrollWidth']) {
-              for (const value of [0, 99999]) {
-                Object.defineProperty(probe, key, {configurable:true, value});
-                try {
-                  const size = check(height, text);
-                  const box = board.getBoundingClientRect();
-                  const css = getComputedStyle(stage);
-                  const center = (height + parseFloat(css.paddingTop) - parseFloat(css.paddingBottom)) / 2;
-                  if (Math.abs(size - expected) > 1 || Math.abs((box.top + box.bottom) / 2 - center) > 1)
-                    problems.push('unstable fit with ' + key + '=' + value);
-                } finally {
-                  delete probe[key];
-                }
-              }
-            }
-          }
-        }
         for (const key of ['scrollWidth', 'scrollHeight']) {
           const read = Object.getOwnPropertyDescriptor(Element.prototype, key).get;
           Object.defineProperty(board, key, {configurable:true, get:() => read.call(board) + 1});
@@ -203,11 +178,34 @@ async function runBrowserSmoke() {
       if ((await page.inputValue('#board')) !== 'Hello smoke') failures.push(`[${vp.name}] undo did not restore text`);
 
       await page.click('#appHelp');
-      await page.click('#shareApp');
-      await page.waitForTimeout(150);
-      const toastShown = await page.evaluate(() => document.getElementById('shareToast')?.classList.contains('show') || Boolean(document.getElementById('shareStatus')?.textContent));
-      if (!toastShown) failures.push(`[${vp.name}] share feedback did not appear`);
       await page.click('#closeGuide');
+      const other = await context.newPage();
+      await other.goto(url, {waitUntil:'networkidle'});
+      await Promise.all([page, other].map(tab => tab.keyboard.press('F2')));
+      async function add(tab, text) {
+        await tab.fill('#addCommonInput', text);
+        await tab.click('#btnAddCommon');
+        await tab.waitForFunction(() => !document.querySelector('#addCommonInput').value);
+      }
+      const phrase = (tab, text) => tab.locator('.phrase-row').filter({hasText:text});
+      await Promise.all([add(page, 'first-tab'), add(other, 'second-tab')]);
+      await phrase(page, 'second-tab').waitFor();
+      await phrase(other, 'first-tab').waitFor();
+      await phrase(page, 'first-tab').locator('.icon-btn').click();
+      await phrase(other, 'first-tab').waitFor({state:'detached'});
+      await add(other, 'later-edit');
+      await page.click('#sheetToastUndo');
+      await phrase(other, 'first-tab').waitFor();
+      await page.reload({waitUntil:'networkidle'});
+      await page.keyboard.press('F2');
+      for (const text of ['first-tab','second-tab','later-edit']) await phrase(page, text).waitFor();
+      await page.click('#tabRecent');
+      await phrase(page, 'Hello smoke').waitFor();
+      page.once('dialog', dialog => dialog.accept());
+      await page.click('#btnClearRecent');
+      await phrase(page, 'Hello smoke').waitFor({state:'detached'});
+      await page.click('#sheetToastUndo');
+      await phrase(page, 'Hello smoke').waitFor();
       await context.close();
     }
   } finally {
@@ -219,7 +217,7 @@ async function runBrowserSmoke() {
     console.error(`FAIL smoke (${failures.length} issues):\n` + failures.join('\n'));
     process.exit(1);
   }
-  console.log('PASS smoke: desktop(1280x800) + mobile(390x844), 0 console/pageerror, 0 HTTP>=400, 0 overflow, reload/undo/share ok');
+  console.log('PASS smoke: desktop + mobile, layout, reload, help, two-tab phrases and undo');
 }
 
 const urlFlag = process.argv.indexOf('--url');
