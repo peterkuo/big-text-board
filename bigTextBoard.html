@@ -466,9 +466,49 @@
       .phrase-list { flex-shrink:0 }
     }
   </style>
+  <style id="guideStyles">
+    [hidden] { display: none !important; }
+    html[data-starting] body { visibility:hidden }
+    #appGuide header { gap:8px }
+    #appGuide #guideTitle { flex:1 1 auto; min-width:0; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+    #appGuide .release { flex:none; white-space:nowrap; font-size:.85rem; color:#bfbfc6; -webkit-user-select:text; user-select:text }
+    #appGuide #appVersion { font-size:inherit }
+    #appGuide .byline { color:#aaaab0 }
+    #closeGuide { flex:none }
+    #appGuide #shareApp, #errorBanner button {
+      min-height:44px; padding:10px 12px; border:0; border-radius:12px;
+      font:inherit; color:inherit; background:#343438; cursor:pointer
+    }
+    #appGuide #shareApp { width:100%; margin-top:12px; font-weight:650 }
+    #shareStatus:empty { display:none }
+    .share-url-copy { -webkit-user-select:all; user-select:all; overflow-wrap:anywhere }
+    #shareToast { position:sticky; bottom:0; background:#343438; border-radius:12px; padding:10px 12px; text-align:center }
+    #shareToast:not(.show) { display:none }
+    #instructions strong { color:#fff }
+    #moreApps { display:inline-flex; min-height:44px; align-items:center; color:inherit }
+    #errorBanner { background:#202022; color:#fff; max-width:min(92vw,440px); border:1px solid #777; border-radius:12px }
+    #errorBanner form { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; scroll-behavior:auto !important }
+    }
+  </style>
+  <script>
+    document.documentElement.dataset.starting = '';
+    setTimeout(() => { delete document.documentElement.dataset.starting; }, 1500);
+  </script>
+  <noscript><style>body > :not(noscript) { display:none !important }</style></noscript>
 
 </head>
 <body>
+  <noscript><p lang="zh-TW">大字對話板需要 JavaScript 才能自動放大文字。請啟用後重新載入。</p><p>Enable JavaScript and reload to use Big Text Board.</p></noscript>
+  <dialog id="errorBanner" aria-labelledby="errorBannerText">
+    <p id="errorBannerText"></p>
+    <form method="dialog">
+      <button id="errorDismissBtn" type="submit"></button>
+      <button id="errorResetBtn" type="button"></button>
+      <button id="errorReloadBtn" type="button"></button>
+    </form>
+  </dialog>
   <button type="button" id="appHelp" aria-haspopup="dialog" aria-label="Help">?</button>
   <div class="app" id="app">
     <main class="stage" id="stage">
@@ -510,18 +550,20 @@
 
   <dialog id="appGuide" aria-labelledby="guideTitle">
     <header>
-      <h1 id="guideTitle"></h1><bdi id="appVersion" dir="ltr"></bdi>
+      <h1 id="guideTitle"></h1><bdi class="release" dir="ltr"><span id="appVersion"></span> <span class="byline">by TaiOne</span></bdi>
       <button type="button" id="closeGuide" aria-label="Close">×</button>
     </header>
+    <button type="button" id="shareApp"></button>
+    <div id="shareStatus" role="status"></div>
     <label class="setting"><span id="languageLabel"></span><select id="langSelect"></select></label>
     <label class="setting"><span id="privacyLabel"></span><input type="checkbox" id="privacy"></label>
     <p id="privacyInfo"></p>
     <button type="button" id="phrases" aria-keyshortcuts="F2"></button>
-    <p id="instructions"></p>
+    <div id="instructions"></div>
 
     <div id="updateStatus" role="status"></div>
 
-    <footer><p id="author"></p><details><summary>MIT License</summary><pre id="license">MIT License
+    <footer><a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" aria-label="More apps by TaiOne (opens in a new tab)"></a><p id="author"></p><details><summary>MIT License</summary><pre id="license">MIT License
 
 Copyright (c) 2026 peterkuo
 Copyright (c) 2026 TaiOne
@@ -543,15 +585,81 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details></footer>
+    <div id="shareToast" role="status" aria-live="polite"></div>
   </dialog>
 
   <!-- 隱藏量測器 -->
   <div id="measurer" aria-hidden="true"></div>
 
   <script>
-    const APP_VERSION = 'v040';
+    (() => {
+      const errorLabels = {
+        en: ['Something went wrong. You can reload or reset local settings.', 'Reload', 'Reset settings', 'Dismiss'],
+        'zh-TW': ['發生未預期的錯誤，可重新載入或重設本機設定。', '重新載入', '重設設定', '關閉'],
+        'zh-CN': ['发生意外错误，可重新加载或重置本地设置。', '重新加载', '重置设置', '关闭'],
+        ja: ['予期しないエラーが発生しました。再読み込みするか設定をリセットできます。', '再読み込み', '設定をリセット', '閉じる'],
+        ko: ['예기치 않은 오류가 발생했습니다. 새로 고치거나 설정을 초기화할 수 있습니다.', '새로 고침', '설정 초기화', '닫기'],
+        es: ['Se produjo un error inesperado. Puedes recargar o restablecer los ajustes.', 'Recargar', 'Restablecer ajustes', 'Cerrar'],
+        pt: ['Ocorreu um erro inesperado. Você pode recarregar ou redefinir as configurações.', 'Recarregar', 'Redefinir configurações', 'Fechar'],
+        fr: ['Une erreur inattendue est survenue. Rechargez la page ou réinitialisez les réglages.', 'Recharger', 'Réinitialiser', 'Fermer'],
+        de: ['Ein unerwarteter Fehler ist aufgetreten. Neu laden oder Einstellungen zurücksetzen.', 'Neu laden', 'Zurücksetzen', 'Schließen'],
+        it: ['Si è verificato un errore imprevisto. Ricarica o reimposta le impostazioni.', 'Ricarica', 'Reimposta', 'Chiudi'],
+        ru: ['Произошла непредвиденная ошибка. Перезагрузите страницу или сбросьте настройки.', 'Перезагрузить', 'Сбросить настройки', 'Закрыть'],
+        tr: ['Beklenmeyen bir hata oluştu. Yenileyebilir veya ayarları sıfırlayabilirsiniz.', 'Yenile', 'Ayarları sıfırla', 'Kapat'],
+        ar: ['حدث خطأ غير متوقع. يمكنك إعادة التحميل أو إعادة ضبط الإعدادات.', 'إعادة التحميل', 'إعادة الضبط', 'إغلاق'],
+        hi: ['एक अनपेक्षित त्रुटि हुई। आप पुनः लोड या सेटिंग्स रीसेट कर सकते हैं।', 'पुनः लोड करें', 'सेटिंग्स रीसेट करें', 'बंद करें'],
+        bn: ['একটি অপ্রত্যাশিত ত্রুটি হয়েছে। আপনি পুনরায় লোড বা সেটিংস রিসেট করতে পারেন।', 'পুনরায় লোড করুন', 'সেটিংস রিসেট করুন', 'বন্ধ করুন'],
+        id: ['Terjadi kesalahan tak terduga. Anda dapat memuat ulang atau mengatur ulang setelan.', 'Muat ulang', 'Atur ulang setelan', 'Tutup'],
+        vi: ['Đã xảy ra lỗi không mong muốn. Bạn có thể tải lại hoặc đặt lại cài đặt.', 'Tải lại', 'Đặt lại cài đặt', 'Đóng'],
+        th: ['เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถโหลดใหม่หรือรีเซ็ตการตั้งค่าได้', 'โหลดใหม่', 'รีเซ็ตการตั้งค่า', 'ปิด']
+      };
+      const banner = document.getElementById('errorBanner');
+      if (!banner) return;
+      const textEl = document.getElementById('errorBannerText');
+      const reloadBtn = document.getElementById('errorReloadBtn');
+      const resetBtn = document.getElementById('errorResetBtn');
+      const dismissBtn = document.getElementById('errorDismissBtn');
+      const keysToClear = ['bigTextBoard.language', 'bigTextBoard.schemaVersion'];
+      function updateLabels() {
+        const lang = document.documentElement.lang || '';
+        const row = errorLabels[lang] || errorLabels[lang.split('-')[0]] ||
+          (/^zh/i.test(lang) ? errorLabels[/Hans|CN/i.test(lang) ? 'zh-CN' : 'zh-TW'] : errorLabels.en);
+        textEl.textContent = row[0];
+        reloadBtn.textContent = row[1];
+        resetBtn.textContent = row[2];
+        dismissBtn.textContent = row[3];
+      }
+      function showRecovery(reason) {
+        if (reason && reason.name === 'AbortError') return;
+        const msg = String((reason && reason.message) || reason || '');
+        if (/ResizeObserver loop/i.test(msg)) return;
+        try { delete document.documentElement.dataset.starting; updateLabels(); if (!banner.open) banner.showModal(); } catch {}
+      }
+      window.addEventListener('error', event => {
+        if (event && (event.error || event.message)) showRecovery(event.error || event.message);
+      });
+      window.addEventListener('unhandledrejection', event => {
+        showRecovery(event && event.reason);
+      });
+      dismissBtn.onclick = () => { banner.close(); };
+      reloadBtn.onclick = () => { try { location.reload(); } catch {} };
+      resetBtn.onclick = () => {
+        if (!confirm(resetBtn.textContent + '?')) return;
+        for (const key of keysToClear) {
+          try { localStorage.removeItem(key); } catch {}
+        }
+        try { location.reload(); } catch { banner.close(); }
+      };
+      updateLabels();
+      new MutationObserver(updateLabels).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    })();
+  </script>
+
+  <script>
+    const APP_VERSION = 'v041';
     (() => {
       const STORAGE_KEYS = {
+        schema: 'bigTextBoard.schemaVersion',
         text: 'bigTextBoard.currentText',
         language: 'bigTextBoard.language',
         private: 'bigTextBoard.private',
@@ -577,6 +685,12 @@ SOFTWARE.</pre></details></footer>
           placeholderDesktop: 'লিখতে শুরু করুন…',
           placeholderTouch: 'লিখতে ট্যাপ করুন বা বাক্য দেখতে নিচে সোয়াইপ করুন…',
           done: 'শেষ', clear: 'মুছুন', undo: 'ফিরিয়ে আনুন',
+          share: "এই অ্যাপটি শেয়ার করুন",
+          shareCopied: "লিঙ্ক কপি হয়েছে।",
+          shareFallback: "লিঙ্ক কপি করুন:",
+          moreApps: "TaiOne-এর আরও অ্যাপ দেখুন ↗",
+          moreAppsLabel: "TaiOne-এর আরও অ্যাপ দেখুন (নতুন ট্যাবে খুলবে)",
+          guideSteps: ["**লিখতে** ট্যাপ করুন বা কিবোর্ডের **মাইক্রোফোন** ব্যবহার করুন; বড় করে দেখাতে **শেষ** চাপুন।","বাক্যের জন্য **নিচে সোয়াইপ** (বা **F2**) করুন; **মুছুন** চাপার পর **৬ সেকেন্ডে** ফেরানো যায়।"],
           phraseRemoved: "বাক্য সরানো হয়েছে",
           recentCleared: "সাম্প্রতিক বার্তা মুছে ফেলা হয়েছে",
           common: 'প্রিয়', recent: 'সাম্প্রতিক', clearRecent: 'সব মুছুন', close: 'বন্ধ করুন',
@@ -606,6 +720,12 @@ SOFTWARE.</pre></details></footer>
           done: '完成',
           clear: '清除',
           undo: '復原',
+          share: "分享這個工具",
+          shareCopied: "已複製連結。",
+          shareFallback: "請複製連結：",
+          moreApps: "查看 TaiOne 的其他應用程式 ↗",
+          moreAppsLabel: "查看 TaiOne 的其他應用程式（另開新分頁）",
+          guideSteps: ["點畫面**打字**或用鍵盤**麥克風**聽寫；按 **「完成」** 收鍵盤放大展示。","從中間**往下滑**（或按 **F2**）選常用句；**清除**後 **6 秒內**可按**復原**。"],
           phraseRemoved: "已移除常用句",
           recentCleared: "已清空最近對話",
           common: '常用',
@@ -648,6 +768,12 @@ SOFTWARE.</pre></details></footer>
           done: '完成',
           clear: '清除',
           undo: '撤销',
+          share: "分享这个工具",
+          shareCopied: "已复制链接。",
+          shareFallback: "请复制链接：",
+          moreApps: "查看 TaiOne 的其他应用 ↗",
+          moreAppsLabel: "查看 TaiOne 的其他应用（在新标签页中打开）",
+          guideSteps: ["点屏幕**打字**或用键盘**麦克风**听写；点 **“完成”** 收起键盘全屏展示。","从中间**下滑**（或按 **F2**）选常用句；**清除**后 **6 秒内**可**撤销**。"],
           phraseRemoved: "已移除常用句",
           recentCleared: "已清空最近对话",
           common: '常用',
@@ -690,6 +816,12 @@ SOFTWARE.</pre></details></footer>
           done: 'Done',
           clear: 'Clear',
           undo: 'Undo',
+          share: "Share this app",
+          shareCopied: "Link copied.",
+          shareFallback: "Copy link:",
+          moreApps: "More apps by TaiOne ↗",
+          moreAppsLabel: "More apps by TaiOne (opens in a new tab)",
+          guideSteps: ["Tap to **type** or use your keyboard **microphone**; tap **Done** to show full screen.","**Swipe down** from the middle (or press **F2**) for phrases; **Undo** stays for **6s** after clearing."],
           phraseRemoved: "Phrase removed",
           recentCleared: "Recent messages cleared",
           common: 'Frequent',
@@ -732,6 +864,12 @@ SOFTWARE.</pre></details></footer>
           done: '完了',
           clear: 'クリア',
           undo: '元に戻す',
+          share: "このアプリを共有",
+          shareCopied: "リンクをコピーしました。",
+          shareFallback: "リンクをコピー：",
+          moreApps: "TaiOne のほかのアプリを見る ↗",
+          moreAppsLabel: "TaiOne のほかのアプリを見る（新しいタブで開きます）",
+          guideSteps: ["タップして**入力**または**マイク**で音声入力し、**「完了」**で最大表示します。","中央から**下にスワイプ**（または **F2**）で定型文を開き、消去後 **6 秒以内**に**元に戻す**できます。"],
           phraseRemoved: "定型文を削除しました",
           recentCleared: "履歴をすべて消去しました",
           common: 'よく使う',
@@ -774,6 +912,12 @@ SOFTWARE.</pre></details></footer>
           done: '완료',
           clear: '지우기',
           undo: '되돌리기',
+          share: "이 앱 공유",
+          shareCopied: "링크를 복사했습니다.",
+          shareFallback: "링크 복사:",
+          moreApps: "TaiOne의 다른 앱 보기 ↗",
+          moreAppsLabel: "TaiOne의 다른 앱 보기(새 탭에서 열림)",
+          guideSteps: ["탭하여 **입력**하거나 키보드 **마이크**로 말하고 **완료**로 크게 보여 주세요.","가운데서 **아래로 스와이프**(또는 **F2**)로 문장을 열고, 지운 뒤 **6초 이내**에 **되돌리기**할 수 있어요."],
           phraseRemoved: "문장을 삭제했습니다",
           recentCleared: "최근 기록을 모두 지웠습니다",
           common: '자주 쓰는 말',
@@ -816,6 +960,12 @@ SOFTWARE.</pre></details></footer>
           done: 'Listo',
           clear: 'Borrar',
           undo: 'Deshacer',
+          share: "Compartir esta app",
+          shareCopied: "Enlace copiado.",
+          shareFallback: "Copiar enlace:",
+          moreApps: "Más aplicaciones de TaiOne ↗",
+          moreAppsLabel: "Más aplicaciones de TaiOne (se abre en una nueva pestaña)",
+          guideSteps: ["Toca para **escribir** o usar el **micrófono**; pulsa **Listo** para mostrar en grande.","**Desliza hacia abajo** (o pulsa **F2**) para frases; puedes **Deshacer** durante **6 s** tras borrar."],
           phraseRemoved: "Frase eliminada",
           recentCleared: "Historial vaciado",
           common: 'Frecuentes',
@@ -858,6 +1008,12 @@ SOFTWARE.</pre></details></footer>
           done: 'Pronto',
           clear: 'Limpar',
           undo: 'Desfazer',
+          share: "Compartilhar este app",
+          shareCopied: "Link copiado.",
+          shareFallback: "Copiar link:",
+          moreApps: "Mais apps de TaiOne ↗",
+          moreAppsLabel: "Mais apps de TaiOne (abre em uma nova aba)",
+          guideSteps: ["Toque para **digitar** ou usar o **microfone**; toque em **Pronto** para ampliar.","**Deslize para baixo** (ou **F2**) para frases; **Desfazer** fica disponível por **6 s** após limpar."],
           phraseRemoved: "Frase removida",
           recentCleared: "Mensagens recentes apagadas",
           common: 'Frequentes',
@@ -900,6 +1056,12 @@ SOFTWARE.</pre></details></footer>
           done: 'Selesai',
           clear: 'Hapus',
           undo: 'Urungkan',
+          share: "Bagikan aplikasi ini",
+          shareCopied: "Tautan disalin.",
+          shareFallback: "Salin tautan:",
+          moreApps: "Aplikasi lain oleh TaiOne ↗",
+          moreAppsLabel: "Aplikasi lain oleh TaiOne (dibuka di tab baru)",
+          guideSteps: ["Ketuk untuk **mengetik** atau pakai **mikrofon** keyboard; ketuk **Selesai** untuk layar penuh.","**Geser ke bawah** (atau **F2**) untuk frasa; **Urungkan** tersedia **6 detik** setelah menghapus."],
           phraseRemoved: "Kalimat dihapus",
           recentCleared: "Riwayat terbaru dikosongkan",
           common: 'Sering',
@@ -942,6 +1104,12 @@ SOFTWARE.</pre></details></footer>
           done: 'Xong',
           clear: 'Xóa',
           undo: 'Hoàn tác',
+          share: "Chia sẻ ứng dụng này",
+          shareCopied: "Đã sao chép liên kết.",
+          shareFallback: "Sao chép liên kết:",
+          moreApps: "Xem thêm ứng dụng của TaiOne ↗",
+          moreAppsLabel: "Xem thêm ứng dụng của TaiOne (mở trong thẻ mới)",
+          guideSteps: ["Chạm để **nhập** hoặc dùng **micrô** bàn phím; nhấn **Xong** để phóng to toàn màn hình.","**Vuốt xuống** từ giữa (hoặc **F2**) xem câu mẫu; nhấn **Hoàn tác** trong **6 giây** sau khi xóa."],
           phraseRemoved: "Đã xóa câu thường dùng",
           recentCleared: "Đã xóa lịch sử gần đây",
           common: 'Thường dùng',
@@ -984,6 +1152,12 @@ SOFTWARE.</pre></details></footer>
           done: 'Fertig',
           clear: 'Löschen',
           undo: 'Rückgängig',
+          share: "Diese App teilen",
+          shareCopied: "Link kopiert.",
+          shareFallback: "Link kopieren:",
+          moreApps: "Weitere Apps von TaiOne ↗",
+          moreAppsLabel: "Weitere Apps von TaiOne (öffnet in einem neuen Tab)",
+          guideSteps: ["Zum **Schreiben** tippen oder **Mikrofon** nutzen; mit **Fertig** groß anzeigen.","Aus der Mitte **nach unten wischen** (oder **F2**) für Sätze; **6 Sek.** lang **Rückgängig** nach Löschen."],
           phraseRemoved: "Satz entfernt",
           recentCleared: "Verlauf geleert",
           common: 'Häufig',
@@ -1026,6 +1200,12 @@ SOFTWARE.</pre></details></footer>
           done: 'Terminé',
           clear: 'Effacer',
           undo: 'Annuler',
+          share: "Partager cette appli",
+          shareCopied: "Lien copié.",
+          shareFallback: "Copier le lien :",
+          moreApps: "Autres applications de TaiOne ↗",
+          moreAppsLabel: "Autres applications de TaiOne (s’ouvre dans un nouvel onglet)",
+          guideSteps: ["Touchez pour **écrire** ou dicter au **micro** ; touchez **Terminé** pour afficher en grand.","**Glissez vers le bas** (ou **F2**) pour les phrases ; **Annuler** reste actif **6 s** après effacement."],
           phraseRemoved: "Phrase supprimée",
           recentCleared: "Historique vidé",
           common: 'Fréquentes',
@@ -1068,6 +1248,12 @@ SOFTWARE.</pre></details></footer>
           done: 'Fatto',
           clear: 'Cancella',
           undo: 'Annulla',
+          share: "Condividi questa app",
+          shareCopied: "Link copiato.",
+          shareFallback: "Copia link:",
+          moreApps: "Altre app di TaiOne ↗",
+          moreAppsLabel: "Altre app di TaiOne (si apre in una nuova scheda)",
+          guideSteps: ["Tocca per **scrivere** o usa il **microfono**; tocca **Fatto** per ingrandire a schermo intero.","**Scorri verso il basso** (o **F2**) per le frasi; **Annulla** resta per **6 s** dopo Cancella."],
           phraseRemoved: "Frase rimossa",
           recentCleared: "Cronologia svuotata",
           common: 'Frequenti',
@@ -1110,6 +1296,12 @@ SOFTWARE.</pre></details></footer>
           done: 'Bitti',
           clear: 'Temizle',
           undo: 'Geri Al',
+          share: "Bu uygulamayı paylaş",
+          shareCopied: "Bağlantı kopyalandı.",
+          shareFallback: "Bağlantıyı kopyala:",
+          moreApps: "TaiOne’ın diğer uygulamaları ↗",
+          moreAppsLabel: "TaiOne’ın diğer uygulamaları (yeni sekmede açılır)",
+          guideSteps: ["**Yazmak** için dokunun veya **mikrofonu** kullanın; büyütmek için **Bitti**’ye dokunun.","Cümleler için **aşağı kaydırın** (veya **F2**); **Temizle** sonrası **6 sn** içinde **Geri Al**."],
           phraseRemoved: "Cümle kaldırıldı",
           recentCleared: "Son mesajlar temizlendi",
           common: 'Sık Kullanılan',
@@ -1152,6 +1344,12 @@ SOFTWARE.</pre></details></footer>
           done: 'Готово',
           clear: 'Очистить',
           undo: 'Вернуть',
+          share: "Поделиться приложением",
+          shareCopied: "Ссылка скопирована.",
+          shareFallback: "Скопируйте ссылку:",
+          moreApps: "Другие приложения TaiOne ↗",
+          moreAppsLabel: "Другие приложения TaiOne (откроется в новой вкладке)",
+          guideSteps: ["Нажмите, чтобы **печатать** или диктовать в **микрофон**; нажмите **Готово** для показа.","**Смахните вниз** (или **F2**) для фраз; **Вернуть** доступно **6 сек.** после очистки."],
           phraseRemoved: "Фраза удалена",
           recentCleared: "История очищена",
           common: 'Частые',
@@ -1195,6 +1393,12 @@ SOFTWARE.</pre></details></footer>
           done: 'تم',
           clear: 'مسح',
           undo: 'تراجع',
+          share: "مشاركة هذا التطبيق",
+          shareCopied: "تم نسخ الرابط.",
+          shareFallback: "انسخ الرابط:",
+          moreApps: "تطبيقات TaiOne الأخرى ↗",
+          moreAppsLabel: "تطبيقات TaiOne الأخرى (يفتح في علامة تبويب جديدة)",
+          guideSteps: ["المس **للكتابة** أو استخدم **ميكروفون** لوحة المفاتيح؛ اضغط **تم** للعرض الكبير.","**اسحب للأسفل** (أو **F2**) للعبارات؛ يمكن **التراجع** خلال **6 ثوانٍ** بعد المسح."],
           phraseRemoved: "تمت إزالة العبارة",
           recentCleared: "تم مسح الرسائل الأخيرة",
           common: 'الشائعة',
@@ -1237,6 +1441,12 @@ SOFTWARE.</pre></details></footer>
           done: 'हो गया',
           clear: 'साफ़ करें',
           undo: 'वापस लाएँ',
+          share: "यह ऐप साझा करें",
+          shareCopied: "लिंक कॉपी हो गया।",
+          shareFallback: "लिंक कॉपी करें:",
+          moreApps: "TaiOne के अन्य ऐप देखें ↗",
+          moreAppsLabel: "TaiOne के अन्य ऐप देखें (नए टैब में खुलेगा)",
+          guideSteps: ["**लिखने** के लिए टैप करें या कीबोर्ड **माइक्रोफ़ोन** चलाएँ; बड़े अक्षरों के लिए **हो गया** दबाएँ।","वाक्यों के लिए **नीचे स्वाइप** (या **F2**) करें; **साफ़ करें** के बाद **6 सेकंड** तक **वापस लाएँ** मिलता है।"],
           phraseRemoved: "वाक्य हटाया गया",
           recentCleared: "हाल के संदेश साफ़ किए गए",
           common: 'अक्सर',
@@ -1279,6 +1489,12 @@ SOFTWARE.</pre></details></footer>
           done: 'เสร็จ',
           clear: 'ล้าง',
           undo: 'เลิกทำ',
+          share: "แชร์แอปนี้",
+          shareCopied: "คัดลอกลิงก์แล้ว",
+          shareFallback: "คัดลอกลิงก์:",
+          moreApps: "ดูแอปอื่น ๆ ของ TaiOne ↗",
+          moreAppsLabel: "ดูแอปอื่น ๆ ของ TaiOne (เปิดในแท็บใหม่)",
+          guideSteps: ["แตะเพื่อ**พิมพ์**หรือใช้**ไมโครโฟน**บนแป้นพิมพ์ แตะ **เสร็จ** เพื่อขยายเต็มจอ","**ปัดลง**จากกลางจอ (หรือ **F2**) ดูประโยคที่ใช้บ่อย หลัง**ล้าง**กด**เลิกทำ**ได้ใน **6 วินาที**"],
           phraseRemoved: "ลบประโยคแล้ว",
           recentCleared: "ล้างประวัติล่าสุดแล้ว",
           common: 'ใช้บ่อย',
@@ -1328,6 +1544,8 @@ SOFTWARE.</pre></details></footer>
       }
 
       const byId = id => document.getElementById(id);
+      // Existing unversioned lists already use schema 1. Never downgrade newer data.
+      if (stored(STORAGE_KEYS.schema) === null) remember(STORAGE_KEYS.schema, '1');
       const preferred = normalizeLocale(stored(STORAGE_KEYS.language));
       const direct = normalizeLocale(new URLSearchParams(location.search).get('lang'));
       let code = direct || preferred || automatic();
@@ -2131,6 +2349,24 @@ SOFTWARE.</pre></details></footer>
         applyLanguage(select.value || automatic());
       };
 
+      const SHARE_URL = 'https://peterkuo.github.io/big-text-board/';
+      function renderGuideSteps(container, steps) {
+        if (!container || !Array.isArray(steps)) return;
+        container.replaceChildren(...steps.map(line => {
+          const p = document.createElement('p');
+          line.split(/(\*\*[^*]+\*\*)/).forEach(part => {
+            if (part.startsWith('**') && part.endsWith('**')) {
+              const strong = document.createElement('strong');
+              strong.textContent = part.slice(2, -2);
+              p.append(strong);
+            } else if (part) {
+              p.append(part);
+            }
+          });
+          return p;
+        }));
+      }
+
       function applyLanguage(next) {
         if (stored(STORAGE_KEYS.common) === null &&
             JSON.stringify(commonList) === JSON.stringify(t.defaultCommon)) {
@@ -2154,13 +2390,57 @@ SOFTWARE.</pre></details></footer>
           btnDone:t.done, btnClear:t.clear, undo:t.undo, tabCommon:t.common, tabRecent:t.recent,
           btnClearRecent:t.clearRecent, btnCloseSheet:t.close, btnAddCommon:t.add, phrases:isTouch ? phrases : phrases+' · F2',
           languageLabel:t.language, privacyLabel:t.privateLabel, privacyInfo:t.privacyInfo,
-          instructions:t.guide, apple:'iPhone / iPad · '+t.installApple, android:'Android · '+t.installAndroid,
+          shareApp:t.share, moreApps:t.moreApps, apple:'iPhone / iPad · '+t.installApple, android:'Android · '+t.installAndroid,
           author:t.author, download:t.download+' · Ctrl+S / ⌘S'
         })) if (byId(id)) byId(id).textContent = label;
+        renderGuideSteps(byId('instructions'), t.guideSteps);
+        if (byId('shareStatus')) byId('shareStatus').textContent = '';
+        if (byId('moreApps')) byId('moreApps').setAttribute('aria-label', t.moreAppsLabel);
         syncToolbar();
         fitText();
       }
+      let shareToastTimer;
+      function showShareToast(msg) {
+        const toast = byId('shareToast');
+        if (!toast) return;
+        clearTimeout(shareToastTimer);
+        toast.textContent = msg;
+        toast.classList.add('show');
+        shareToastTimer = setTimeout(() => {
+          toast.classList.remove('show');
+        }, 1800);
+      }
+      if (byId('shareApp')) {
+        byId('shareApp').onclick = async () => {
+          const status = byId('shareStatus');
+          status.textContent = '';
+          try {
+            if (typeof navigator.share === 'function') {
+              await navigator.share({ title: homeNames[code], url: SHARE_URL });
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+          try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+              await navigator.clipboard.writeText(SHARE_URL);
+              showShareToast(t.shareCopied);
+              return;
+            }
+          } catch {}
+          const urlSpan = document.createElement('bdi');
+          urlSpan.dir = 'ltr';
+          urlSpan.className = 'share-url-copy';
+          urlSpan.textContent = SHARE_URL;
+          status.replaceChildren(t.shareFallback + ' ', urlSpan);
+        };
+      }
       guide.addEventListener('close', () => {
+        clearTimeout(shareToastTimer);
+        const toast = byId('shareToast');
+        if (toast) toast.classList.remove('show');
+        if (byId('shareStatus')) byId('shareStatus').textContent = '';
         syncToolbar();
         fitText();
       });
@@ -2169,6 +2449,7 @@ SOFTWARE.</pre></details></footer>
       if (!privateMode) board.value = stored(STORAGE_KEYS.text) || '';
       applyLanguage(code);
       syncViewportHeight();
+      delete document.documentElement.dataset.starting;
       document.fonts?.ready.then(syncViewportHeight);
       if (!isTouch) {
         board.focus();
@@ -2209,8 +2490,19 @@ SOFTWARE.</pre></details></footer>
     return labels[code] || labels[code.split('-')[0]] ||
       (/^zh/i.test(code) ? labels[/Hans|CN/i.test(code) ? 'zh-CN' : 'zh-TW'] : labels.en);
   }
-  const installedMode = navigator.standalone === true ||
-  (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches);
+  const launchParams = new URLSearchParams(location.search);
+  const fromWebApps = Boolean(window.__fromWebApps) || launchParams.get('from') === 'webApps';
+  if (fromWebApps) {
+    window.__fromWebApps = true;
+    if (launchParams.get('from') === 'webApps' || launchParams.has('__launch')) {
+      const cleanUrl = new URL(location.href);
+      if (cleanUrl.searchParams.get('from') === 'webApps') cleanUrl.searchParams.delete('from');
+      cleanUrl.searchParams.delete('__launch');
+      try { history.replaceState(history.state, '', cleanUrl.href); } catch {}
+    }
+  }
+  const installedMode = !fromWebApps && (navigator.standalone === true ||
+  (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone), (display-mode: minimal-ui)').matches));
   let message;
   function render() {
     const t = text();

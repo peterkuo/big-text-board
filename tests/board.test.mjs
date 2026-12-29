@@ -53,7 +53,14 @@ test('the saved copy is a clean fixed build with the same release, no tracker an
   assert.equal(versionOf(file),versionOf(html));
   assert.match(file,/default-src 'none'/);
   assert.match(file,/Copyright \(c\) 2026 TaiOne/);
-  assert.doesNotMatch(file,/<script[^>]*src=|<link |<img |https?:|goatcounter|navigator\.serviceWorker|versions\.js|fetch\(/i);
+  assert.equal((file.match(/id="moreApps"/g)||[]).length,1);
+  assert.match(file,/<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" aria-label="[^"]*">/);
+  assert.match(file,/<span class="byline">by TaiOne<\/span>/);
+  assert.equal((file.match(/id="shareApp"/g)||[]).length,1);
+  const withoutAllowedUrls=file
+    .replace(/<a id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer" aria-label="[^"]*">/,'')
+    .replace("const SHARE_URL = 'https://peterkuo.github.io/big-text-board/';",'');
+  assert.doesNotMatch(withoutAllowedUrls,/<script[^>]*src=|<link |<img |https?:|goatcounter|navigator\.serviceWorker|versions\.js|fetch\(/i);
   for(const [,body] of file.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(body);
   assert.ok(read('sw.js').includes("'./bigTextBoard.html'"));
   for(const size of [180,192,512]) {
@@ -138,7 +145,12 @@ test('v029 board layout, keyboard, gestures and text fitting stay unchanged',()=
     assert.ok(part(reference).length>100,start);
     assert.equal(part(html),part(reference),start);
   }
-  assert.doesNotMatch(html,/id="(?:shareApp|guideMore|moreApps)"/);
+  assert.doesNotMatch(html,/id="guideMore"/);
+  for(const id of ['moreApps','shareApp']) assert.ok(html.indexOf('id="'+id+'"') > html.indexOf('<dialog id="appGuide"'));
+  for (const lang of languages) {
+    assert.ok(dictionary[lang].guideSteps.length >= 2);
+    assert.ok(dictionary[lang].guideSteps.every(line => line.includes('**')),lang);
+  }
   for (const lang of languages) {
     assert.ok(dictionary[lang].phraseRemoved && dictionary[lang].recentCleared,lang);
   }

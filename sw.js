@@ -100,7 +100,7 @@ function launch() {
     '</script>',{headers:htmlHeaders});
 }
 
-async function openPage(name) {
+async function openPage(name, fromWebApps = false) {
   let timer;
   try {
     await Promise.race([refresh(name,name===browser), new Promise(resolve => {
@@ -120,7 +120,9 @@ async function openPage(name) {
   // Mark subresources explicitly. A worker can be restarted mid-load and two
   // different releases may be open in neighboring windows.
   const tag = key===browser ? 'browser' : 'installed';
-  const clean = '<script>{const launchURL=new URL(location.href);launchURL.searchParams.delete("__launch");' +
+  const flag = fromWebApps ? 'window.__fromWebApps=true;' : '';
+  const clean = '<script>{' + flag + 'const launchURL=new URL(location.href);launchURL.searchParams.delete("__launch");' +
+    'if(launchURL.searchParams.get("from")==="webApps")launchURL.searchParams.delete("from");' +
     'history.replaceState(history.state,"",launchURL.href);}</script>';
   const html = (await page.text()).replace('<head>','<head>'+clean)
     .replace(/(src|href)="(\.\/[^"?]+)"/g,'$1="$2?__assets='+tag+'"');
@@ -133,9 +135,10 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   const file = './'+url.pathname.slice(new URL(self.registration.scope).pathname.length);
   if (request.mode==='navigate' && (file==='./' || file==='./index.html')) {
-    const mode = url.searchParams.get('__launch');
-    event.respondWith(mode==='installed' ? openPage(installed) :
-      mode==='browser' ? openPage(browser) : launch());
+    const fromWebApps = url.searchParams.get('from') === 'webApps';
+    const mode = fromWebApps ? 'browser' : url.searchParams.get('__launch');
+    event.respondWith(mode==='installed' ? openPage(installed, false) :
+      mode==='browser' ? openPage(browser, fromWebApps) : launch());
     return;
   }
   if (!files.includes(file)) return;

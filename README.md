@@ -16,6 +16,8 @@ Type a message and show it across a table or a noisy room. The board enlarges yo
 
 ## Privacy
 
+Share from **?** to send the app name and public link. The link excludes the current conversation and URL parameters. If the system share sheet is unavailable, the board offers a copy of that link. The recovery dialog can reload the app or reset its language and storage version without clearing saved phrases, messages or the privacy preference.
+
 By default the browser stores the current draft, up to 20 recent messages and up to 30 frequent phrases locally. Clearing a message moves it to Recent. A shared device can show this information to the next person.
 
 **? → Don’t save conversations** removes the saved draft, hides earlier history and stops recording new messages. The current text stays visible. Clearing it still allows a brief in-memory undo. Turning saving back on reveals earlier history. Clear the private draft before starting a new saved message. Frequent phrases are always saved separately. Delete existing history with **Recent → Clear all** while saving is enabled. Browser storage may be unavailable or cleared.

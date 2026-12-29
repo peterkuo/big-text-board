@@ -1,9 +1,11 @@
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, copyFile, mkdtemp, unlink, rmdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 
-const root = resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
+const root = fileURLToPath(new URL('..', import.meta.url)).replace(/[\\/]$/, '');
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -39,6 +41,75 @@ async function checkRemoteUrl(baseUrl) {
     process.exit(1);
   }
   console.log(`PASS pages-smoke: ${target} (${expected || 'ok'}, index/version/bigTextBoard 200)`);
+}
+
+async function offlineSmoke(browser) {
+  const dir = await mkdtemp(resolve(tmpdir(), '大字板 offline '));
+  const offlinePath = pathToFileURL(resolve(dir, '大字 對話板.html'));
+  const context = await browser.newContext({offline:true, viewport:{width:320,height:568}, locale:'zh-TW'});
+  try {
+    await copyFile(resolve(root,'bigTextBoard.html'), offlinePath);
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('request', req => { if (/^https?:/.test(req.url())) errors.push(req.url()); });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'share', {value:async data => { window.shared = data; }});
+      function sample() {
+        const field = document.querySelector('#board');
+        if (!field || getComputedStyle(field).visibility !== 'visible') return requestAnimationFrame(sample);
+        window.firstFrame = [document.documentElement.lang, document.documentElement.dir, field.placeholder];
+      }
+      requestAnimationFrame(sample);
+    });
+    for (const lang of ['zh-TW','ar']) {
+      offlinePath.searchParams.set('lang',lang);
+      await page.goto(offlinePath.href);
+      await page.waitForFunction(() => window.firstFrame);
+      const [actual,dir,placeholder] = await page.evaluate(() => window.firstFrame);
+      if (actual !== lang || dir !== (lang === 'ar' ? 'rtl' : 'ltr') || !placeholder.includes('(v'))
+        throw Error('Offline first frame ' + lang);
+    }
+    await page.fill('#board','offline test');
+    await page.click('#appHelp');
+    await page.click('#shareApp');
+    const shared = await page.evaluate(() => window.shared);
+    if (shared?.url !== 'https://peterkuo.github.io/big-text-board/' ||
+        Object.keys(shared).sort().join(',') !== 'title,url' || shared.title.includes('offline test'))
+      throw Error('Unexpected share data');
+    const codes = await page.locator('#langSelect option').evaluateAll(opts=>opts.map(o=>o.value).filter(Boolean));
+    if (codes.length !== 18) throw Error('Missing locales');
+    for (const code of codes) {
+      await page.selectOption('#langSelect',code);
+      if (!await page.evaluate(() => {
+        const dialog = document.querySelector('#appGuide');
+        const label = dialog.querySelector('.release');
+        const version = label.firstElementChild.getBoundingClientRect();
+        const author = label.lastElementChild.getBoundingClientRect();
+        const close = dialog.querySelector('#closeGuide').getBoundingClientRect();
+        return dialog.scrollWidth <= dialog.clientWidth+1 && Math.abs(version.top-author.top)<1 &&
+          (close.right <= version.left || close.left >= author.right) &&
+          dialog.querySelectorAll('#instructions strong').length >= 2 &&
+          dialog.querySelector('#moreApps').getAttribute('aria-label') &&
+          !dialog.querySelector('#download,#update');
+      })) throw Error('Offline help layout ' + code);
+    }
+    await page.click('#closeGuide');
+    await page.reload();
+    if (await page.inputValue('#board') !== 'offline test' || errors.length)
+      throw Error('Offline reload failed ' + errors.join(','));
+    await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error',{message:'test recovery'})));
+    await page.click('#errorDismissBtn');
+    if (await page.inputValue('#board') !== 'offline test') throw Error('Recovery lost the draft');
+    const noJS = await browser.newPage({javaScriptEnabled:false,offline:true});
+    await noJS.goto(offlinePath.href);
+    await noJS.locator('noscript p').first().waitFor({state:'visible'});
+    await noJS.close();
+  } finally {
+    await context.close();
+    await unlink(offlinePath);
+    await rmdir(dir);
+  }
 }
 
 async function runBrowserSmoke() {
@@ -78,6 +149,7 @@ async function runBrowserSmoke() {
   ];
 
   try {
+    await offlineSmoke(browser);
     for (const vp of viewports) {
       const mobile = vp.name === 'mobile';
       const context = await browser.newContext({
