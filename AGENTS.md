@@ -35,3 +35,6 @@ These behaviors were battle-tested on real iPhone Safari & Android Chrome device
    - Ensures the floating toolbar sits cleanly right above the virtual keyboard on mobile without wasting vertical space.
 
 ---
+
+
+維護「大字顯示與收鍵盤」前、送驗與交付前，先讀 [知識庫第一層](docs/KNOWLEDGE.md) 的 `keep-big-text-board` 及原決議。依 [驗收索引](tools/test-profile.json) 與前版獨立封存比對。缺件、衝突或改變真人取捨時，暫停相關自動改寫及放行，保留原始證據。 執行 `node --test tests/constitution.test.mjs`。指紋異動須核對前一份獨立封存與取代授權，不得為使測試通過而重建。
